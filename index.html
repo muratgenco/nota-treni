@@ -133,6 +133,8 @@ h2{margin:6px 0;font-size:24px;text-align:center;line-height:1.15}
 .hrow .ct{flex:1;font-size:15px;font-weight:700}
 .bar{height:8px;border-radius:4px;background:#eee;margin-top:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:#ef5350}
+.xbar{position:sticky;top:0;height:0;z-index:5;display:flex;justify-content:flex-end}
+.xbtn{width:46px;height:46px;flex:none;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.28);font:800 22px/1 inherit;color:#333;cursor:pointer;margin-top:-4px}
 .guide{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}
 .gcell{border:none;background:#fff;border-radius:14px;padding:2px;box-shadow:0 3px 0 rgba(0,0,0,.08);font-weight:800;font-size:17px}
 .gcell svg{width:100%;height:auto;display:block}
@@ -288,7 +290,7 @@ function say(keys){
   }
   if ('speechSynthesis' in window) {
     const u = new SpeechSynthesisUtterance(keys.map(k => TEXT[k]).join(' '));
-    u.lang = 'tr-TR'; u.rate = 0.95; u.pitch = 1.15;
+    u.lang = 'tr-TR'; u.rate = 0.85; u.pitch = 1.15;
     const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('tr')); if (v) u.voice = v;
     speechSynthesis.speak(u);
   }
@@ -757,7 +759,7 @@ function pickView(keep){
     return `<button class="gcell ${on ? 'on' : 'off'}" style="--c:${COLORS[n.name]}" data-act="toggle" data-id="${n.id}">${staffSVG(n, {W: 150, nx: 112})}<span style="color:${COLORS[n.name]}">${on ? '✓ ' : ''}${n.name}</span></button>`;
   };
   const c = S.custom.length;
-  sheet(`<h2>🎯 Notaları Seç</h2><p>Sorulmasını istediğin notalara dokun.</p>
+  sheet(`<div class="xbar"><button class="xbtn" data-act="home" aria-label="Kapat">✕</button></div><h2>🎯 Notaları Seç</h2><p>Sorulmasını istediğin notalara dokun.</p>
     <div class="lbltitle">𝄞 Sol Anahtarı</div><div class="guide">${NOTES.filter(n => n.clef === 'G').map(cell).join('')}</div>
     <div class="lbltitle">𝄢 Fa Anahtarı</div><div class="guide">${NOTES.filter(n => n.clef === 'F').sort((a, b) => a.pos - b.pos).map(cell).join('')}</div>
     <div class="row2" style="margin-top:0"><button class="sbtn" data-act="pickall">✅ Hepsini seç</button><button class="sbtn" data-act="picknone">✖️ Temizle</button></div>
@@ -769,14 +771,14 @@ function hardView(){
   view = hardView;
   const l = hardList();
   const rows = l.map(n => { const s = st(n.id); return `<div class="hrow">${staffSVG(n, {W: 150, nx: 112})}<div class="nm" style="color:${COLORS[n.name]}">${n.name}</div><div class="ct">${n.clef === 'G' ? 'Sol anahtarı' : 'Fa anahtarı'}<br>❌ ${s.bad} &nbsp; ✅ ${s.ok}<div class="bar"><i style="width:${s.weak / 8 * 100}%"></i></div></div></div>`; }).join('');
-  sheet(`<h2>🔁 Zor Notalarım</h2>
+  sheet(`<div class="xbar"><button class="xbtn" data-act="home" aria-label="Kapat">✕</button></div><h2>🔁 Zor Notalarım</h2>
     ${l.length ? `<p>Bu notalarda zorlandın. Kırmızı çubuk bitene kadar tekrar soracağım!</p><div class="hardlist">${rows}</div><button class="primary" data-act="start" data-m="hard">Bunları çalışalım! 💪</button>` : '<p class="big">🌟</p><p>Şu an zorlandığın nota yok. Süpersin!</p>'}
     <button class="sbtn" style="width:100%;margin-top:10px" data-act="home">⬅️ Geri</button>`);
 }
 function guide(){
   view = guide;
   const cell = n => `<button class="gcell" data-act="play" data-id="${n.id}">${staffSVG(n, {W: 150, nx: 112})}<span style="color:${COLORS[n.name]}">${n.name}</span></button>`;
-  sheet(`<h2>📖 Nota Rehberi</h2><p>Notaya dokun, adını ve sesini duy!</p>
+  sheet(`<div class="xbar"><button class="xbtn" data-act="home" aria-label="Kapat">✕</button></div><h2>📖 Nota Rehberi</h2><p>Notaya dokun, adını ve sesini duy!</p>
     <div class="lbltitle">𝄞 Sol Anahtarı</div><div class="guide">${NOTES.filter(n => n.clef === 'G').map(cell).join('')}</div>
     <div class="lbltitle">𝄢 Fa Anahtarı</div><div class="guide">${NOTES.filter(n => n.clef === 'F').sort((a, b) => a.pos - b.pos).map(cell).join('')}</div>
     <p style="font-size:14px">💡 Sol anahtarı 2. çizgiyi sarar: orası Sol.<br>💡 Fa anahtarının iki noktası arasındaki çizgi Fa.</p>
@@ -790,7 +792,7 @@ function start(m){
   save(); closeSheet(); stopTimer(); lastId = null; Q = null;
   applyTheme(); placeTrain(false); hud();
   $('#answers').innerHTML = ''; $('#timer').classList.add('hidden'); $('#lvChip').classList.add('hidden');
-  if (!welcomed) { welcomed = true; const d = say(['welcome']); msg('Tren kalkıyor… 🚂'); setTimeout(next, Math.min(d, 3.4) * 1000 + 150); return; }
+  if (!welcomed) { welcomed = true; const d = say(['welcome']); msg('Tren kalkıyor… 🚂'); setTimeout(next, Math.min(d, 5) * 1000 + 150); return; }
   next();
 }
 function hud(){
