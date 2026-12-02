@@ -3,6 +3,7 @@
 
 Kullanım:  ELEVENLABS_API_KEY=... python3 ses_uret.py [--hepsi]
 Varsayılan olarak sadece eksik dosyaları üretir; --hepsi hepsini yeniden üretir.
+DİKKAT: ses/ klasöründeki sesler artık ailenin kendi kaydı (2026-12). --hepsi onları ElevenLabs sesiyle değiştirir.
 Sesi değiştirmek için VOICE_ID'yi değiştirin.
 """
 import base64, json, os, re, subprocess, sys, urllib.request
