@@ -35,6 +35,8 @@ PHRASES.update({
     "welcome": "Nota Treni'ne hoş geldin! Hadi yola çıkalım!",
     "hint": "İşte sana bir ipucu!",
     "streak": "Müthiş bir seri yapıyorsun!",
+    "levelup": "Tebrikler! Yeni seviye açıldı!",
+    "timeup": "Süre doldu!",
 })
 
 

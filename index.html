@@ -139,6 +139,30 @@ h2{margin:6px 0;font-size:24px;text-align:center;line-height:1.15}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}
 .confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.levels{display:grid;gap:8px}
+.lv{display:flex;align-items:center;gap:10px;border:none;border-radius:18px;padding:8px 12px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.12);text-align:left}
+.lv:active{transform:translateY(3px)}
+.lv:disabled{opacity:.5}
+.lv .num{flex:0 0 42px;height:42px;border-radius:50%;background:var(--c);color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.lv:disabled .num{background:#b0bec5;font-size:18px}
+.lv .lt{flex:1;line-height:1.1}
+.lv .lt b{font-size:18px}
+.lv .lt small{display:block;font-size:12.5px;opacity:.75;font-weight:600;margin-top:2px}
+.lv .ls{font-size:15px;white-space:nowrap}
+.mode.compact{padding:4px 12px;font-size:18px;border-radius:16px}
+.mode.compact .ci{font-size:32px;width:42px}
+.wide{display:block;width:100%;margin-top:8px}
+.section{margin-top:16px;padding-top:4px;border-top:2px dashed #dfe6f2}
+.gcell{border:3px solid transparent}
+.gcell.off{opacity:.45;filter:grayscale(.85)}
+.gcell.on{border-color:var(--c)}
+.primary:disabled{opacity:.45}
+.chip.lvl{background:#fff3e0;color:#e65100}
+#timer{height:7px;border-radius:4px;background:#ffe0b2;overflow:hidden;margin:5px 8px 0}
+#timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff7043,#ffca28);transform-origin:left}
+#timer.run i{animation:tm var(--d) linear forwards}
+#timer.paused i{animation-play-state:paused}
+@keyframes tm{to{transform:scaleX(0)}}
 @media (max-height:640px){#scene{height:20vh}.nb{height:48px;font-size:22px}.tool{height:44px}}
 @media (orientation:landscape) and (max-height:500px){#scene{display:none}}
 </style>
@@ -154,7 +178,8 @@ h2{margin:6px 0;font-size:24px;text-align:center;line-height:1.15}
   </header>
   <div id="scene"></div>
   <div class="card">
-    <div class="cardtop"><span class="chip" id="clefChip">𝄞 Sol Anahtarı</span><span class="chip rev hidden" id="revChip">🔁 Tekrar notası</span></div>
+    <div class="cardtop"><span class="chip" id="clefChip">𝄞 Sol Anahtarı</span><span class="chip lvl hidden" id="lvChip"></span><span class="chip rev hidden" id="revChip">🔁 Tekrar notası</span></div>
+    <div id="timer" class="hidden"><i></i></div>
     <div id="staff"></div>
     <div id="msg">Bu hangi nota? 🎵</div>
   </div>
@@ -203,20 +228,29 @@ const STATIONS = [
   {name:'Yıldızlı Gece',emoji:'🌙',sky1:'#18214d',sky2:'#3d4396',sun:'#f6f1c7',m1:'#2c3570',m2:'#26346a',tree:'#152043',ground:'#33427a',snow:.3,stars:1,lake:.6,cloud:.25,bg1:'#a9b4ff',bg2:'#e4e0ff'},
 ];
 const LEG = 8;  // istasyona varmak için doğru cevap sayısı
+const G_ALL = ['G-C4','G-D4','G-E4','G-F4','G-G4','G-A4','G-B4','G-C5'], F_ALL = ['F-C4','F-B3','F-A3','F-G3','F-F3'];
+const LEVELS = [
+  {n:1,icon:'🐣',name:'Minik Yolcu',   desc:'Sol anahtarı · Do Re Mi Fa Sol · 👀',           ids:['G-C4','G-D4','G-E4','G-F4','G-G4'], qtype:'see', hint:true,  goal:8,  color:'#43a047'},
+  {n:2,icon:'🌲',name:'Orman Yolu',    desc:'Sol anahtarı · 8 nota (Do→Do) · 👀 + 👂',        ids:G_ALL,                 qtype:'mix', hint:true,  goal:8,  color:'#039be5'},
+  {n:3,icon:'🏔️',name:'Dağ Geçidi',    desc:'Fa anahtarı · Do Si La Sol Fa · 👀 + 👂',        ids:F_ALL,                 qtype:'mix', hint:true,  goal:8,  color:'#8e24aa'},
+  {n:4,icon:'🌉',name:'Göl Köprüsü',   desc:'İki anahtar karışık · 👀 + 👂',                  ids:[...G_ALL, ...F_ALL],  qtype:'mix', hint:true,  goal:10, color:'#fb8c00'},
+  {n:5,icon:'⚡',name:'Usta Makinist', desc:'İki anahtar · ⏱️ 8 saniye · ipucu yok · 2× puan', ids:[...G_ALL, ...F_ALL],  qtype:'mix', hint:false, goal:10, color:'#e53935', timer:8, double:true},
+];
 const PRAISE = ['Harika!','Süpersin!','Bravo!','Aferin sana!','Çok güzel!'];
 const TEXT = {n_do:'Do',n_re:'Re',n_mi:'Mi',n_fa:'Fa',n_sol:'Sol',n_la:'La',n_si:'Si',
   q_do:'Do hangisi?',q_re:'Re hangisi?',q_mi:'Mi hangisi?',q_fa:'Fa hangisi?',q_sol:'Sol hangisi?',q_la:'La hangisi?',q_si:'Si hangisi?',
   ok1:'Harika!',ok2:'Süpersin!',ok3:'Bravo!',ok4:'Aferin sana!',ok5:'Çok güzel!',near:'Çok yaklaştın! Bir daha dene.',far:'Olmadı, tekrar dene!',
   dogrusu:'Doğrusu bu:',fixed:'Düzelttin, aferin!',whatnote:'Bu hangi nota?',findnote:'Dinle ve notayı bul!',station:'Yaşasın! İstasyona vardık!',
-  allfixed:'Tüm zor notaları düzelttin! Harikasın!',welcome:"Nota Treni'ne hoş geldin! Hadi yola çıkalım!",hint:'İşte sana bir ipucu!',streak:'Müthiş bir seri yapıyorsun!'};
+  allfixed:'Tüm zor notaları düzelttin! Harikasın!',welcome:"Nota Treni'ne hoş geldin! Hadi yola çıkalım!",hint:'İşte sana bir ipucu!',streak:'Müthiş bir seri yapıyorsun!',levelup:'Tebrikler! Yeni seviye açıldı!',timeup:'Süre doldu!'};
 const nk = name => 'n_' + name.toLowerCase();
 const qk = name => 'q_' + name.toLowerCase();
 
 /* ---------- kayıt ---------- */
 const KEY = 'notaTreni.v1';
-const DEF = {name:'',score:0,bestStreak:0,stars:0,station:0,leg:0,legBad:0,stats:{},sound:true,mode:'G',qtype:'see'};
+const DEF = {name:'',score:0,bestStreak:0,stars:0,station:0,leg:0,legBad:0,stats:{},sound:true,mode:'G',qtype:'see',levels:{},custom:['G-C4','G-D4','G-E4'],unlockAll:false};
+const fresh = () => JSON.parse(JSON.stringify(DEF));
 let S;
-try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { S = Object.assign({}, DEF); }
+try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { S = fresh(); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const st = id => (S.stats[id] ||= {ok:0,bad:0,weak:0});
 const weak = id => (S.stats[id]?.weak || 0);
@@ -415,7 +449,7 @@ function applyTheme(){
   $('#stName').textContent = t.emoji + ' ' + t.name;
 }
 function placeTrain(animate){
-  const el = $('#trainX'); trainX = 88 + (270 - 88) * Math.min(S.leg, LEG) / LEG;
+  const el = $('#trainX'); trainX = 88 + (270 - 88) * Math.min(S.leg, goal()) / goal();
   if (!animate) { el.classList.add('notrans'); el.style.transform = `translateX(${trainX}px)`; el.getBoundingClientRect(); el.classList.remove('notrans'); return; }
   el.style.transform = `translateX(${trainX}px)`;
   const tr = $('#train'); tr.classList.add('moving'); chug();
@@ -435,15 +469,26 @@ function notePuff(name){
 }
 
 /* ---------- soru seçimi ---------- */
+function curLevel(){ return /^lv\d$/.test(S.mode) ? LEVELS[+S.mode.slice(2) - 1] : null; }
+function goal(){ const l = curLevel(); return l ? l.goal : LEG; }
+function hintAllowed(){ const l = curLevel(); return !l || l.hint; }
+function qtypeNow(){ const l = curLevel(); return l ? l.qtype : S.qtype; }
+const unlocked = n => n === 1 || S.unlockAll || !!(S.levels[n - 1] && S.levels[n - 1].done);
 function pool(){
+  const l = curLevel(); if (l) return l.ids.map(id => byId[id]);
+  if (S.mode === 'custom') return S.custom.map(id => byId[id]).filter(Boolean);
   if (S.mode === 'G') return NOTES.filter(n => n.clef === 'G');
   if (S.mode === 'F') return NOTES.filter(n => n.clef === 'F');
   if (S.mode === 'hard') return NOTES.filter(n => weak(n.id) > 0);
   return NOTES;
 }
+// Düğmeler: seviyelerde sorulan notaların isimleri (en az 3); fa anahtarında Fa'dan Do'ya sıralı
 function buttonNames(){
-  if (S.mode === 'F') return ['Fa','Sol','La','Si','Do'];
-  return NAMES;
+  const p = pool(); if (S.mode === 'hard' || !p.length) return NAMES;
+  const order = p.every(n => n.clef === 'F') ? ['Fa','Sol','La','Si','Do'] : NAMES;
+  if (S.mode === 'custom') return order;  // kendi seçtiği notalarda tüm düğmeler görünsün
+  const got = order.filter(x => p.some(n => n.name === x));
+  return got.length >= 3 ? got : order;
 }
 function pickNote(){
   const p = pool(); if (!p.length) return null;
@@ -456,7 +501,10 @@ function pickNote(){
 }
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function makeCands(n){
-  const others = shuffle(NOTES.filter(x => x.clef === n.clef && x.name !== n.name));
+  const same = x => x.clef === n.clef && x.name !== n.name;
+  const fromPool = shuffle(pool().filter(same)), extra = shuffle(NOTES.filter(x => same(x) && !fromPool.includes(x)));
+  const others = [];
+  for (const x of [...fromPool, ...extra]) if (!others.some(o => o.name === x.name)) others.push(x);
   const pick = []; const nb = others.find(x => Math.abs(x.pos - n.pos) === 1);
   if (nb && Math.random() < 0.7) pick.push(nb);
   for (const x of others) { if (pick.length >= 3) break; if (!pick.includes(x)) pick.push(x); }
@@ -472,19 +520,44 @@ function reviewOk(id){
 }
 
 /* ---------- oyun akışı ---------- */
+let tmr = null;
+function startTimer(){
+  const l = curLevel(), el = $('#timer');
+  clearTimeout(tmr);
+  if (!l || !l.timer || !Q) { el.classList.add('hidden'); return; }
+  const sec = l.timer + (Q.type === 'hear' ? 1.5 : 0);
+  el.classList.remove('hidden', 'run', 'paused'); void el.offsetWidth;
+  el.style.setProperty('--d', sec + 's'); el.classList.add('run');
+  tmr = setTimeout(timeUp, sec * 1000);
+}
+function stopTimer(){ clearTimeout(tmr); $('#timer').classList.add('paused'); }
+function timeUp(){
+  if (!Q || Q.locked || Q.reveal) return;
+  streak = 0; S.legBad++;
+  if (!Q.recorded) { Q.recorded = true; const s = st(Q.note.id); s.bad++; s.weak = Math.min(8, s.weak + 2); addReview(Q.note.id); }
+  Q.tries = 2; Q.reveal = true; save(); hud();
+  revealUI(); renderStaff();
+  say(['timeup', 'dogrusu', nk(Q.note.name)]);
+  msg(`⏱️ Süre doldu! Doğrusu <b style="color:${COLORS[Q.note.name]}">${Q.note.name}</b>. Ona dokun 👆`);
+  $('#hintBtn').disabled = true;
+}
 function next(){
   qCount++;
   const pk = pickNote();
-  if (!pk) { allFixed(); return; }
-  const type = S.qtype === 'mix' ? (Math.random() < 0.5 ? 'see' : 'hear') : S.qtype;
+  if (!pk) { stopTimer(); allFixed(); return; }
+  const qt = qtypeNow();
+  const type = qt === 'mix' ? (Math.random() < 0.5 ? 'see' : 'hear') : qt;
   Q = Object.assign(pk, {type, hint: false, tries: 0, recorded: false, reveal: false, locked: false, cstate: {}});
   if (type === 'hear') Q.cands = makeCands(Q.note);
   lastId = Q.note.id;
-  render();
+  render(); startTimer();
   if (type === 'hear') setTimeout(() => { if (Q && Q.type === 'hear') say([qk(Q.note.name)]); }, 300);
 }
 function render(){
   if (!Q) return;
+  const l = curLevel(), lc = $('#lvChip');
+  lc.textContent = l ? `Seviye ${l.n} · ${l.icon} ${l.name}` : S.mode === 'custom' ? '🎯 Seçtiğim notalar' : S.mode === 'hard' ? '🔁 Zor notalar' : '';
+  lc.classList.toggle('hidden', !lc.textContent);
   $('#clefChip').textContent = CLEFNAME[Q.note.clef];
   $('#revChip').classList.toggle('hidden', !Q.review);
   renderStaff();
@@ -493,13 +566,14 @@ function render(){
   $('#replayBtn').textContent = hear ? '🔊 Tekrar dinle' : '🔊 Notayı çal';
   if (!hear) {
     const names = buttonNames();
-    $('#answers').className = names.length === 5 ? 'cols3' : '';
+    $('#answers').className = [3, 5, 6].includes(names.length) ? 'cols3' : '';
     $('#answers').innerHTML = names.map(n => `<button class="nb" data-name="${n}" style="--c:${COLORS[n]};--t:${TEXTCOL[n] || '#fff'}">${n}</button>`).join('');
     msg('Bu hangi nota? 🎵');
   } else {
     msg(`<span class="ask">🎧 <span style="color:${COLORS[Q.note.name]}">${Q.note.name}</span> hangisi?</span>`);
   }
-  $('#hintBtn').disabled = false;
+  const ha = hintAllowed();
+  $('#hintBtn').disabled = !ha; $('#hintBtn').textContent = ha ? '💡 İpucu' : '⏱️ Hızlı tur';
 }
 function renderStaff(){
   if (Q.type === 'hear') { $('#staff').innerHTML = staffHearSVG(); return; }
@@ -515,18 +589,19 @@ function onAnswer(picked, ui){
   const ok = picked.name === Q.note.name;
   if (Q.reveal) {             // doğrusu gösterildi, ona dokunması bekleniyor
     if (!ok) return;
-    Q.locked = true; ui.good(); renderStaff();
+    Q.locked = true; stopTimer(); ui.good(); renderStaff();
     const d = say([nk(picked.name)]); pitch(Q.note.midi, d);
     msg(`Aferin! Bu <b>${Q.note.name}</b>. Bir dahakine bileceksin 💪`);
     setTimeout(next, (d + 1.2) * 1000);
     return;
   }
   if (ok) {
-    Q.locked = true; ui.good();
+    Q.locked = true; stopTimer(); ui.good();
     const first = Q.tries === 0;
     let pts = first ? (Q.hint ? 5 : 10) : 4;
     if (first) { streak++; pts += Math.min(streak - 1, 5); }
     const fixed = Q.review && first; if (fixed) pts += 5;
+    if (curLevel()?.double) pts *= 2;
     S.score += pts; S.bestStreak = Math.max(S.bestStreak, streak);
     const s = st(Q.note.id); s.ok++; if (first && !Q.hint) s.weak = Math.max(0, s.weak - 1);
     if (first) reviewOk(Q.note.id);
@@ -539,7 +614,7 @@ function onAnswer(picked, ui){
     else if (Math.random() < 0.35) keys.push('ok' + (1 + PRAISE.indexOf(text)));
     const d = say(keys); pitch(Q.note.midi, Math.min(d, 0.75));
     msg(`🎉 ${text} Bu <b style="color:${COLORS[Q.note.name]}">${Q.note.name}</b> &nbsp;+${pts}`);
-    setTimeout(() => S.leg >= LEG ? arrive() : next(), Math.max(d + 0.6, 1.8) * 1000);
+    setTimeout(() => S.leg >= goal() ? arrive() : next(), Math.max(d + 0.6, 1.8) * 1000);
     return;
   }
   // yanlış
@@ -549,7 +624,7 @@ function onAnswer(picked, ui){
   try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
   const near = Q.type === 'hear' ? Math.abs(picked.pos - Q.note.pos) === 1 : nameDist(picked.name, Q.note.name) === 1;
   if (Q.tries >= 2) {
-    Q.reveal = true; ui.reveal(); renderStaff();
+    Q.reveal = true; stopTimer(); ui.reveal(); renderStaff();
     say([nk(picked.name), 'dogrusu', nk(Q.note.name)]);
     msg(`Doğrusu <b style="color:${COLORS[Q.note.name]}">${Q.note.name}</b>! Şimdi ona dokun 👆`);
     $('#hintBtn').disabled = true;
@@ -558,12 +633,18 @@ function onAnswer(picked, ui){
     msg(near ? `Bu <b>${picked.name}</b>… Çok yaklaştın! 🤏 Bir daha dene.` : `Bu <b>${picked.name}</b>. Olmadı, tekrar dene! 💪`);
   }
 }
+function revealUI(){
+  if (Q.type === 'see') document.querySelectorAll('.nb').forEach(b => {
+    if (b.dataset.name === Q.note.name) { b.disabled = false; b.classList.remove('dim', 'bad'); b.classList.add('pulse'); }
+    else { b.classList.add('dim'); b.disabled = true; }
+  });
+  else Q.cands.forEach((x, j) => { if (x.name === Q.note.name) Q.cstate[j] = 'reveal'; else if (Q.cstate[j] !== 'bad') Q.cstate[j] = 'dim'; });
+}
 function answerButton(btn){
-  const name = btn.dataset.name;
-  onAnswer({name, pos: null}, {
+  onAnswer({name: btn.dataset.name, pos: null}, {
     good(){ btn.classList.remove('pulse'); btn.classList.add('good'); },
     bad(){ btn.classList.add('bad'); btn.disabled = true; },
-    reveal(){ document.querySelectorAll('.nb').forEach(b => { if (b.dataset.name === Q.note.name) { b.disabled = false; b.classList.remove('dim'); b.classList.add('pulse'); } else { b.classList.add('dim'); b.disabled = true; } }); }
+    reveal: revealUI
   });
 }
 function answerCand(i){
@@ -571,16 +652,16 @@ function answerCand(i){
   onAnswer(c, {
     good(){ Q.cstate[i] = 'good'; },
     bad(){ Q.cstate[i] = 'bad'; renderStaff(); },
-    reveal(){ Q.cands.forEach((x, j) => { if (x.name === Q.note.name) Q.cstate[j] = 'reveal'; else if (Q.cstate[j] !== 'bad') Q.cstate[j] = 'dim'; }); }
+    reveal: revealUI
   });
 }
 function hint(){
-  if (!Q || Q.hint || Q.locked || Q.reveal) return;
+  if (!Q || Q.hint || Q.locked || Q.reveal || !hintAllowed()) return;
   unlock(); Q.hint = true; $('#hintBtn').disabled = true;
   const r = REF[Q.note.clef], d = Q.note.pos - r.pos;
   if (Q.type === 'see') {
     const wrong = shuffle([...document.querySelectorAll('.nb')].filter(b => b.dataset.name !== Q.note.name && !b.disabled));
-    const keep = buttonNames().length === 5 ? 1 : 2;
+    const keep = buttonNames().length <= 5 ? 1 : 2;
     wrong.slice(keep).forEach(b => { b.classList.add('dim'); b.disabled = true; });
   } else {
     const far = Q.cands.map((c, i) => [i, Math.abs(c.pos - Q.note.pos)]).filter(([i]) => Q.cands[i].name !== Q.note.name && !Q.cstate[i]).sort((a, b) => b[1] - a[1]);
@@ -597,15 +678,32 @@ function replay(){
   if (Q.type === 'hear') say([qk(Q.note.name)]); else pitch(Q.note.midi);
 }
 function arrive(){
+  stopTimer();
+  const lv = curLevel();
   const t = STATIONS[S.station % STATIONS.length], nx = STATIONS[(S.station + 1) % STATIONS.length];
   const k = S.legBad === 0 ? 3 : S.legBad <= 3 ? 2 : 1;
-  S.stars += k; whistle(); setTimeout(() => say(['station']), 900); confetti();
-  sheet(`<div class="big">🎉🚂</div><h2>${t.name} istasyonuna vardın!</h2>
-    <div class="starsrow">${'⭐'.repeat(k)}<span style="opacity:.25">${'⭐'.repeat(3 - k)}</span></div>
-    <p>${k === 3 ? 'Hiç hata yapmadın, muhteşem!' : k === 2 ? 'Çok iyi gidiyorsun!' : 'Pratik yaptıkça daha da iyi olacaksın!'}</p>
-    <p>Sıradaki durak: <b>${nx.emoji} ${nx.name}</b></p>
-    <button class="primary" data-act="go">Yola devam! 🚂</button>`);
+  const starRow = `<div class="starsrow">${'⭐'.repeat(k)}<span style="opacity:.25">${'⭐'.repeat(3 - k)}</span></div>`;
+  const praise = `<p>${k === 3 ? 'Hiç hata yapmadın, muhteşem!' : k === 2 ? 'Çok iyi gidiyorsun!' : 'Pratik yaptıkça daha da iyi olacaksın!'}</p>`;
+  S.stars += k; whistle(); confetti();
+  let body;
+  if (lv) {
+    const rec = (S.levels[lv.n] ||= {stars: 0, done: false});
+    const firstDone = !rec.done; rec.done = true; rec.stars = Math.max(rec.stars, k);
+    const nl = LEVELS[lv.n];
+    setTimeout(() => say([nl && firstDone ? 'levelup' : 'station']), 900);
+    body = `<div class="big">🏁🚂</div><h2>Seviye ${lv.n} tamam!</h2><p><b>${lv.icon} ${lv.name}</b></p>${starRow}${praise}
+      ${nl ? `${firstDone ? `<p>🔓 Yeni seviye açıldı: <b>${nl.icon} ${nl.name}</b></p>` : ''}<button class="primary" data-act="start" data-m="lv${nl.n}">Sonraki seviyeye geç ▶️</button>`
+           : `<p>🏆 Bütün seviyeleri bitirdin! Artık sen bir <b>Usta Makinist</b>sin!</p>`}
+      <button class="sbtn wide" data-act="start" data-m="lv${lv.n}">🔁 Bu seviyeyi tekrar oyna</button>
+      <button class="sbtn wide" data-act="home">🏠 Menü</button>`;
+  } else {
+    setTimeout(() => say(['station']), 900);
+    body = `<div class="big">🎉🚂</div><h2>${t.name} istasyonuna vardın!</h2>${starRow}${praise}
+      <p>Sıradaki durak: <b>${nx.emoji} ${nx.name}</b></p>
+      <button class="primary" data-act="go">Yola devam! 🚂</button>`;
+  }
   S.station++; S.leg = 0; S.legBad = 0; save(); hud();
+  sheet(body);
 }
 function allFixed(){
   Q = null; say(['allfixed']); confetti();
@@ -616,30 +714,59 @@ function allFixed(){
 /* ---------- ekranlar ---------- */
 function esc(s){ return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function hardList(){ return NOTES.filter(n => weak(n.id) > 0).sort((a, b) => weak(b.id) - weak(a.id)); }
-function sheet(h){ $('#sheet').innerHTML = h; $('#modal').classList.remove('hidden'); $('#sheet').scrollTop = 0; }
+function sheet(h, keep){ const el = $('#sheet'), y = el.scrollTop; el.innerHTML = h; $('#modal').classList.remove('hidden'); el.scrollTop = keep ? y : 0; }
 function closeSheet(){ $('#modal').classList.add('hidden'); }
-function home(){
+let view = null;
+const qtSeg = () => [['see', '👀 Gör', 'notanın adını bul'], ['hear', '👂 Dinle', 'söylenen notayı bul'], ['mix', '🔀 Karışık', 'ikisi birden']]
+  .map(([v, t, s]) => `<button data-act="qtype" data-v="${v}" class="${S.qtype === v ? 'on' : ''}">${t}<small>${s}</small></button>`).join('');
+function home(keep){
+  view = home;
   const hard = hardList().length;
-  const qt = (v, t, s) => `<button data-act="qtype" data-v="${v}" class="${S.qtype === v ? 'on' : ''}">${t}<small>${s}</small></button>`;
+  const lvBtn = l => {
+    const ok = unlocked(l.n), rec = S.levels[l.n];
+    const stars = rec && rec.done ? '⭐'.repeat(rec.stars) + `<span style="opacity:.25">${'⭐'.repeat(3 - rec.stars)}</span>` : '';
+    return `<button class="lv" data-act="start" data-m="lv${l.n}" ${ok ? '' : 'disabled'} style="--c:${l.color}"><span class="num">${ok ? l.n : '🔒'}</span><span class="lt"><b>${l.icon} ${l.name}</b><small>${l.desc}</small></span><span class="ls">${stars}</span></button>`;
+  };
   sheet(`<div class="hero">${ICON}<h1>Nota Treni</h1></div>
     <div class="namein">👧 Adın: <input id="nameIn" value="${esc(S.name)}" placeholder="Adını yaz" maxlength="16" autocomplete="off"></div>
     <div class="stats3"><div>⭐<b>${S.score}</b><small>Puan</small></div><div>🏅<b>${S.stars}</b><small>Yıldız</small></div><div>🔥<b>${S.bestStreak}</b><small>En uzun seri</small></div></div>
-    <div class="lbltitle">Nasıl oynayalım?</div>
-    <div class="seg">${qt('see', '👀 Gör', 'notanın adını bul')}${qt('hear', '👂 Dinle', 'söylenen notayı bul')}${qt('mix', '🔀 Karışık', 'ikisi birden')}</div>
-    <div class="lbltitle">Hangi anahtarla yola çıkalım?</div>
-    <div class="modes">
-      <button class="mode m-G" data-act="start" data-m="G"><span class="ci">𝄞</span><span>Sol Anahtarı<small>Do Re Mi Fa Sol La Si Do</small></span></button>
-      <button class="mode m-F" data-act="start" data-m="F"><span class="ci">𝄢</span><span>Fa Anahtarı<small>Do Si La Sol Fa</small></span></button>
-      <button class="mode m-mix" data-act="start" data-m="mix"><span class="ci" style="font-size:30px">𝄞𝄢</span><span>İkisi Karışık<small>Hem sol hem fa anahtarı</small></span></button>
-    </div>
-    <div class="row2">
-      <button class="sbtn" data-act="hardview">🔁 Zor Notalarım (${hard})</button>
-      <button class="sbtn" data-act="guide">📖 Nota Rehberi</button>
-    </div>
     ${Q ? '<button class="primary" data-act="close">Oyuna dön ▶️</button>' : ''}
-    <button class="link" data-act="reset">Tüm ilerlemeyi sıfırla</button>`);
+    <div class="lbltitle">🚂 Seviyeler</div>
+    <div class="levels">${LEVELS.map(lvBtn).join('')}</div>
+    <div class="section">
+      <div class="lbltitle">🎯 Serbest Çalışma</div>
+      <div class="seg">${qtSeg()}</div>
+      <div class="modes" style="margin-top:8px">
+        <button class="mode compact m-G" data-act="start" data-m="G"><span class="ci">𝄞</span><span>Sol Anahtarı<small>Do Re Mi Fa Sol La Si Do</small></span></button>
+        <button class="mode compact m-F" data-act="start" data-m="F"><span class="ci">𝄢</span><span>Fa Anahtarı<small>Do Si La Sol Fa</small></span></button>
+        <button class="mode compact m-mix" data-act="start" data-m="mix"><span class="ci" style="font-size:24px">𝄞𝄢</span><span>İkisi Karışık<small>Hem sol hem fa anahtarı</small></span></button>
+      </div>
+      <button class="sbtn wide" data-act="pick">🎯 Notaları kendim seçeyim (${S.custom.length} seçili)</button>
+      <div class="row2">
+        <button class="sbtn" data-act="hardview">🔁 Zor Notalarım (${hard})</button>
+        <button class="sbtn" data-act="guide">📖 Nota Rehberi</button>
+      </div>
+    </div>
+    <button class="link" data-act="reset">Tüm ilerlemeyi sıfırla</button>
+    ${S.unlockAll ? '' : '<button class="link" data-act="unlockall" style="margin-top:6px">🔓 Ebeveyn: tüm seviyelerin kilidini aç</button>'}`, keep);
+}
+function pickView(keep){
+  view = pickView;
+  const cell = n => {
+    const on = S.custom.includes(n.id);
+    return `<button class="gcell ${on ? 'on' : 'off'}" style="--c:${COLORS[n.name]}" data-act="toggle" data-id="${n.id}">${staffSVG(n, {W: 150, nx: 112})}<span style="color:${COLORS[n.name]}">${on ? '✓ ' : ''}${n.name}</span></button>`;
+  };
+  const c = S.custom.length;
+  sheet(`<h2>🎯 Notaları Seç</h2><p>Sorulmasını istediğin notalara dokun.</p>
+    <div class="lbltitle">𝄞 Sol Anahtarı</div><div class="guide">${NOTES.filter(n => n.clef === 'G').map(cell).join('')}</div>
+    <div class="lbltitle">𝄢 Fa Anahtarı</div><div class="guide">${NOTES.filter(n => n.clef === 'F').sort((a, b) => a.pos - b.pos).map(cell).join('')}</div>
+    <div class="row2" style="margin-top:0"><button class="sbtn" data-act="pickall">✅ Hepsini seç</button><button class="sbtn" data-act="picknone">✖️ Temizle</button></div>
+    <div class="lbltitle">Nasıl sorulsun?</div><div class="seg">${qtSeg()}</div>
+    <button class="primary" data-act="start" data-m="custom" ${c < 2 ? 'disabled' : ''}>${c < 2 ? 'En az 2 nota seç' : `Seçtiğim ${c} notayla başla 🚂`}</button>
+    <button class="sbtn wide" data-act="home">⬅️ Geri</button>`, keep);
 }
 function hardView(){
+  view = hardView;
   const l = hardList();
   const rows = l.map(n => { const s = st(n.id); return `<div class="hrow">${staffSVG(n, {W: 150, nx: 112})}<div class="nm" style="color:${COLORS[n.name]}">${n.name}</div><div class="ct">${n.clef === 'G' ? 'Sol anahtarı' : 'Fa anahtarı'}<br>❌ ${s.bad} &nbsp; ✅ ${s.ok}<div class="bar"><i style="width:${s.weak / 8 * 100}%"></i></div></div></div>`; }).join('');
   sheet(`<h2>🔁 Zor Notalarım</h2>
@@ -647,6 +774,7 @@ function hardView(){
     <button class="sbtn" style="width:100%;margin-top:10px" data-act="home">⬅️ Geri</button>`);
 }
 function guide(){
+  view = guide;
   const cell = n => `<button class="gcell" data-act="play" data-id="${n.id}">${staffSVG(n, {W: 150, nx: 112})}<span style="color:${COLORS[n.name]}">${n.name}</span></button>`;
   sheet(`<h2>📖 Nota Rehberi</h2><p>Notaya dokun, adını ve sesini duy!</p>
     <div class="lbltitle">𝄞 Sol Anahtarı</div><div class="guide">${NOTES.filter(n => n.clef === 'G').map(cell).join('')}</div>
@@ -655,15 +783,21 @@ function guide(){
     <button class="sbtn" style="width:100%" data-act="home">⬅️ Geri</button>`);
 }
 function start(m){
-  S.mode = m; save(); closeSheet(); lastId = null;
-  if (!welcomed) { welcomed = true; const d = say(['welcome']); setTimeout(next, Math.min(d, 3.4) * 1000 + 150); Q = null; msg('Tren kalkıyor… 🚂'); return; }
+  if (/^lv\d$/.test(m) && !unlocked(+m.slice(2))) return;
+  if (m === 'custom' && S.custom.length < 2) return;
+  S.mode = m;
+  if (/^lv/.test(m)) { S.leg = 0; S.legBad = 0; }
+  save(); closeSheet(); stopTimer(); lastId = null; Q = null;
+  applyTheme(); placeTrain(false); hud();
+  $('#answers').innerHTML = ''; $('#timer').classList.add('hidden'); $('#lvChip').classList.add('hidden');
+  if (!welcomed) { welcomed = true; const d = say(['welcome']); msg('Tren kalkıyor… 🚂'); setTimeout(next, Math.min(d, 3.4) * 1000 + 150); return; }
   next();
 }
 function hud(){
   $('#scoreEl').textContent = S.score;
   $('#streakEl').textContent = streak;
   $('#streakPill').classList.toggle('show', streak >= 2);
-  $('#dots').innerHTML = Array.from({length: LEG}, (_, i) => `<i class="${i < S.leg ? 'on' : ''}"></i>`).join('');
+  $('#dots').innerHTML = Array.from({length: goal()}, (_, i) => `<i class="${i < S.leg ? 'on' : ''}"></i>`).join('');
   $('#sndBtn').textContent = S.sound ? '🔊' : '🔇';
 }
 function floatPts(p){
@@ -683,21 +817,36 @@ $('#answers').addEventListener('click', e => { const b = e.target.closest('.nb')
 $('#staff').addEventListener('click', e => { const g = e.target.closest('[data-i]'); if (g && Q && Q.type === 'hear') answerCand(+g.dataset.i); });
 $('#hintBtn').addEventListener('click', hint);
 $('#replayBtn').addEventListener('click', replay);
-$('#menuBtn').addEventListener('click', home);
+$('#menuBtn').addEventListener('click', () => { stopTimer(); home(); });
 $('#sndBtn').addEventListener('click', () => { S.sound = !S.sound; if (!S.sound) stopVoice(); save(); hud(); });
 $('#modal').addEventListener('input', e => { if (e.target.id === 'nameIn') { S.name = e.target.value.trim(); save(); } });
 $('#modal').addEventListener('click', e => {
-  const b = e.target.closest('[data-act]'); if (!b) return; unlock();
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; unlock();
   const a = b.dataset.act;
   if (a === 'start') start(b.dataset.m);
-  else if (a === 'qtype') { S.qtype = b.dataset.v; save(); home(); }
+  else if (a === 'qtype') { S.qtype = b.dataset.v; save(); (view || home)(true); }
   else if (a === 'hardview') hardView();
   else if (a === 'guide') guide();
+  else if (a === 'pick') pickView();
+  else if (a === 'toggle') {
+    const id = b.dataset.id, i = S.custom.indexOf(id);
+    if (i >= 0) S.custom.splice(i, 1);
+    else { S.custom.push(id); const n = byId[id]; const d = say([nk(n.name)]); pitch(n.midi, Math.min(d, 0.7)); }
+    save(); pickView(true);
+  }
+  else if (a === 'pickall') { S.custom = NOTES.map(n => n.id); save(); pickView(true); }
+  else if (a === 'picknone') { S.custom = []; save(); pickView(true); }
+  else if (a === 'unlockall') { if (confirm('Tüm seviyelerin kilidi açılsın mı?')) { S.unlockAll = true; save(); home(true); } }
   else if (a === 'home') home();
-  else if (a === 'close') closeSheet();
+  else if (a === 'close') { closeSheet(); if (Q && !Q.locked && !Q.reveal) startTimer(); }
   else if (a === 'play') { const n = byId[b.dataset.id]; const d = say([nk(n.name)]); pitch(n.midi, Math.min(d, 0.7)); }
   else if (a === 'go') { closeSheet(); applyTheme(); placeTrain(false); next(); }
-  else if (a === 'reset') { if (confirm('Tüm puanlar, yıldızlar ve zor nota kayıtları silinsin mi?')) { const keepName = S.name; S = Object.assign({}, DEF, {stats: {}, name: keepName}); review = []; streak = 0; Q = null; save(); applyTheme(); placeTrain(false); hud(); home(); } }
+  else if (a === 'reset') {
+    if (confirm('Tüm puanlar, yıldızlar, seviyeler ve zor nota kayıtları silinsin mi?')) {
+      const keepName = S.name; S = Object.assign(fresh(), {name: keepName}); review = []; streak = 0; Q = null; stopTimer();
+      save(); applyTheme(); placeTrain(false); hud(); home();
+    }
+  }
 });
 
 const ICON = `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" fill="#7cc8f5"/><polygon points="0,330 110,200 200,300 300,160 420,290 512,230 512,420 0,420" fill="#8fb3d1"/><path d="M0,370 C120,310 220,340 300,355 C390,372 450,330 512,340 V512 H0Z" fill="#77c46b"/><rect y="438" width="512" height="12" fill="#607d8b"/><g transform="translate(120,262) scale(4.3)"><rect x="-2" y="-3" width="28" height="5" rx="2" fill="#37474f"/><rect x="0" y="0" width="24" height="30" rx="3" fill="#e53935"/><rect x="5" y="5" width="14" height="10" rx="2" fill="#e3f2fd"/><rect x="22" y="11" width="32" height="19" rx="6" fill="#ef5350"/><rect x="42" y="-1" width="8" height="13" fill="#37474f"/><rect x="40" y="-5" width="12" height="5" rx="1.5" fill="#263238"/><rect x="-2" y="30" width="58" height="4" fill="#37474f"/><circle cx="8" cy="37" r="6" fill="#37474f"/><circle cx="27" cy="37" r="6" fill="#37474f"/><circle cx="45" cy="37" r="6" fill="#37474f"/></g><g fill="#fff"><circle cx="330" cy="225" r="20"/><circle cx="300" cy="185" r="30"/><circle cx="240" cy="140" r="62"/><circle cx="175" cy="160" r="48"/><circle cx="300" cy="125" r="45"/></g><g fill="#8e24aa"><ellipse rx="33" ry="24" transform="translate(222 178) rotate(-20)"/><rect x="243" y="70" width="13" height="104"/><path d="M256,70 C296,92 314,122 290,166 C298,132 284,112 256,104Z"/></g></svg>`;
