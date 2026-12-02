@@ -38,7 +38,7 @@ PHRASES.update({
     "findnote": "Dinle ve notayı bul!",
     "station": "Yaşasın! İstasyona vardık!",
     "allfixed": "Tüm zor notaları düzelttin! Harikasın!",
-    "welcome": "Vento Nota Treni'ne hoş geldin! Hadi yola çıkalım!",
+    "welcome": "Nota Treni'ne hoş geldin! Hadi yola çıkalım!",
     "hint": "İşte sana bir ipucu!",
     "streak": "Müthiş bir seri yapıyorsun!",
     "levelup": "Tebrikler! Yeni seviye açıldı!",
