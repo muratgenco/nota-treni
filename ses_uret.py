@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nota Treni seslerini ElevenLabs ile üretir.
+"""Vento Nota Treni seslerini ElevenLabs ile üretir.
 
 Kullanım:  ELEVENLABS_API_KEY=... python3 ses_uret.py [--hepsi]
 Varsayılan olarak sadece eksik dosyaları üretir; --hepsi hepsini yeniden üretir.
@@ -38,7 +38,7 @@ PHRASES.update({
     "findnote": "Dinle ve notayı bul!",
     "station": "Yaşasın! İstasyona vardık!",
     "allfixed": "Tüm zor notaları düzelttin! Harikasın!",
-    "welcome": "Nota Treni'ne hoş geldin! Hadi yola çıkalım!",
+    "welcome": "Vento Nota Treni'ne hoş geldin! Hadi yola çıkalım!",
     "hint": "İşte sana bir ipucu!",
     "streak": "Müthiş bir seri yapıyorsun!",
     "levelup": "Tebrikler! Yeni seviye açıldı!",
