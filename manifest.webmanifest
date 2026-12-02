@@ -1,0 +1,17 @@
+{
+  "name": "Nota Treni",
+  "short_name": "Nota Treni",
+  "description": "Çocuklar için eğlenceli nota öğrenme oyunu",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#bfe8ff",
+  "theme_color": "#7cc8f5",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

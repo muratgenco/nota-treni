@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nota Treni</title>
+<meta name="description" content="Çocuklar için eğlenceli nota öğrenme oyunu">
+<meta name="theme-color" content="#7cc8f5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nota Treni">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Music&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#22304a;--bg1:#bfe8ff;--bg2:#eaffea;--card:#fffdf7;--accent:#ff7043}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Baloo 2',ui-rounded,system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--bg1),var(--bg2));transition:background 1s;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font-family:inherit;color:inherit;cursor:pointer}
+#app{max-width:560px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px)}
+header{display:flex;align-items:center;gap:6px}
+.ic{width:44px;height:44px;border:none;border-radius:14px;background:#fff;font-size:22px;box-shadow:0 3px 0 rgba(0,0,0,.12);flex:0 0 auto}
+.where{flex:1;min-width:0;line-height:1.05}
+.where b{font-size:17px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{display:flex;gap:4px;margin-top:4px}
+.dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:inset 0 0 0 2px rgba(34,48,74,.18)}
+.dots i.on{background:#ffb300;box-shadow:none}
+.pill{background:#fff;border-radius:14px;padding:4px 10px;font-weight:800;font-size:18px;box-shadow:0 3px 0 rgba(0,0,0,.12);white-space:nowrap;position:relative}
+.pill.streak{background:#fff3e0;display:none}
+.pill.streak.show{display:block}
+#scene{flex:0 0 auto;height:min(25vh,200px);border-radius:22px;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.12);background:#7cc8f5}
+#scene svg{width:100%;height:100%;display:block}
+.card{flex:1 1 auto;min-height:0;background:var(--card);border-radius:24px;box-shadow:0 5px 0 rgba(0,0,0,.10);display:flex;flex-direction:column;padding:8px 10px 6px;position:relative}
+.cardtop{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chip{font-size:14px;font-weight:700;background:#eef4ff;border-radius:999px;padding:1px 10px}
+.chip.rev{background:#ffe0e6;color:#c2185b}
+.hidden{display:none!important}
+#staff{flex:1 1 auto;min-height:90px;display:flex;align-items:center;justify-content:center}
+#staff svg{width:100%;height:100%;max-height:260px}
+.clef{font-family:'Noto Music','Bravura','Apple Symbols','Segoe UI Symbol',serif;fill:#22304a}
+.lbl{font:800 22px 'Baloo 2',system-ui,sans-serif}
+.cand .hit{fill:transparent;transition:fill .15s}
+.cand:active .hit{fill:rgba(3,155,229,.14)}
+.cand.dim{opacity:.22}
+.cand.reveal .hit{fill:rgba(67,160,71,.18);animation:glow 1s infinite}
+@keyframes glow{50%{fill:rgba(67,160,71,.38)}}
+#msg{text-align:center;font-weight:700;font-size:18px;min-height:2.5em;line-height:1.25;display:flex;align-items:center;justify-content:center;padding:0 4px}
+#msg.small{font-size:15px}
+#msg b{font-weight:800}
+.ask{font-size:26px;font-weight:800}
+#answers{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.nb{flex:0 0 calc(25% - 7.5px);height:clamp(52px,8.5vh,70px);border:none;border-radius:18px;background:var(--c);color:var(--t,#fff);font-size:25px;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.18);box-shadow:0 5px 0 rgba(0,0,0,.25);transition:transform .1s,opacity .2s,filter .2s}
+.cols3 .nb{flex-basis:calc(33.33% - 7px)}
+.nb:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.nb.dim,.nb:disabled{opacity:.22;filter:grayscale(.7)}
+.nb.bad{animation:shake .45s;opacity:.35;filter:grayscale(.5)}
+.nb.good{outline:5px solid #fff;box-shadow:0 0 0 9px #43a047;transform:scale(1.05)}
+.nb.pulse{animation:pulse .9s infinite;opacity:1;filter:none}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes pulse{50%{transform:scale(1.09);box-shadow:0 0 0 7px rgba(67,160,71,.55)}}
+#hearPanel{display:flex;justify-content:center}
+.tools{display:flex;gap:10px}
+.tool{flex:1;height:50px;border:none;border-radius:16px;background:#fff;font-size:18px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.13)}
+.tool:disabled{opacity:.4}
+.tool.big{height:64px;font-size:22px;background:#e1f5fe}
+.float{position:fixed;font-weight:800;font-size:28px;color:#ff6f00;text-shadow:0 2px 0 #fff;pointer-events:none;animation:up 1.1s ease-out forwards;z-index:40}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+/* scene animations */
+.spin{transform-box:fill-box;transform-origin:center}
+.moving .spin{animation:rot .35s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+#trainX{transition:transform 1.1s cubic-bezier(.45,.05,.4,1)}
+#trainX.notrans{transition:none}
+.moving .bob{animation:bob .25s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-1.2px)}}
+.cloud{animation:drift 60s linear infinite}
+.cloud.c2{animation-duration:85s;animation-delay:-30s}
+@keyframes drift{from{transform:translateX(-120px)}to{transform:translateX(440px)}}
+.puff{animation:puff 1.6s ease-out forwards;transform-box:fill-box;transform-origin:center}
+@keyframes puff{to{transform:translate(-26px,-58px) scale(1.6);opacity:0}}
+.smoke{animation:smoke 1.8s ease-out forwards;transform-box:fill-box;transform-origin:center}
+@keyframes smoke{from{opacity:.75}to{transform:translate(-18px,-30px) scale(2.4);opacity:0}}
+.twinkle{animation:tw 2s ease-in-out infinite}
+@keyframes tw{50%{opacity:.3}}
+.flag{animation:flag 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:left center}
+@keyframes flag{50%{transform:scaleX(.8) skewY(6deg)}}
+#scene svg *{transition:fill 1.2s,stop-color 1.2s,opacity 1.2s}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(20,30,50,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:12px}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:92dvh;overflow:auto;border-radius:28px;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 10px 40px rgba(0,0,0,.3);animation:rise .3s ease-out;-webkit-user-select:text;user-select:text}
+@media (min-height:700px){.modal{align-items:center}}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.hero{display:flex;align-items:center;gap:12px;justify-content:center}
+.hero svg{width:64px;height:64px;border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+h1{margin:0;font-size:34px;line-height:1}
+h2{margin:6px 0;font-size:24px;text-align:center;line-height:1.15}
+.sheet p{margin:8px 0;text-align:center}
+.namein{display:flex;align-items:center;gap:8px;justify-content:center;margin:10px 0;font-weight:700}
+.namein input{font:700 19px 'Baloo 2',system-ui;border:3px solid #cfe3ff;border-radius:14px;padding:4px 10px;width:170px;color:var(--ink);background:#fff}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.stats3 div{background:#fff;border-radius:16px;padding:6px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.08);font-size:20px}
+.stats3 b{display:block;font-size:22px;line-height:1.1}
+.stats3 small{font-size:12px;opacity:.7}
+.lbltitle{font-weight:800;text-align:center;margin:12px 0 6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#eef4ff;padding:5px;border-radius:18px}
+.seg button{border:none;background:transparent;border-radius:14px;padding:6px 2px;font-weight:800;font-size:15px;line-height:1.1}
+.seg button.on{background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+.seg small{display:block;font-weight:600;font-size:11px;opacity:.7}
+.modes{display:grid;gap:8px}
+.mode{display:flex;align-items:center;gap:12px;border:none;border-radius:20px;padding:8px 14px;text-align:left;font-size:21px;font-weight:800;box-shadow:0 5px 0 rgba(0,0,0,.18);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.mode small{display:block;font-size:13px;font-weight:600;opacity:.95}
+.mode .ci{font-family:'Noto Music','Apple Symbols',serif;font-size:42px;line-height:1;width:54px;text-align:center}
+.mode:active{transform:translateY(3px)}
+.m-G{background:linear-gradient(135deg,#29b6f6,#1e88e5)}
+.m-F{background:linear-gradient(135deg,#ab47bc,#7b1fa2)}
+.m-mix{background:linear-gradient(135deg,#66bb6a,#2e7d32)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sbtn{border:none;border-radius:16px;padding:10px 6px;font-weight:800;font-size:16px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.sbtn:disabled{opacity:.45}
+.primary{display:block;width:100%;border:none;border-radius:20px;padding:12px;font-size:22px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff8a65,#f4511e);box-shadow:0 5px 0 rgba(0,0,0,.2);margin-top:10px}
+.link{display:block;margin:14px auto 0;border:none;background:none;font-size:14px;opacity:.6;text-decoration:underline}
+.big{font-size:60px;text-align:center;line-height:1}
+.starsrow{font-size:44px;text-align:center;letter-spacing:4px}
+.hardlist{display:grid;gap:8px;margin:10px 0}
+.hrow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:4px 10px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.hrow svg{width:96px;height:64px;flex:0 0 auto}
+.hrow .nm{font-size:24px;font-weight:800;width:54px}
+.hrow .ct{flex:1;font-size:15px;font-weight:700}
+.bar{height:8px;border-radius:4px;background:#eee;margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:#ef5350}
+.guide{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}
+.gcell{border:none;background:#fff;border-radius:14px;padding:2px;box-shadow:0 3px 0 rgba(0,0,0,.08);font-weight:800;font-size:17px}
+.gcell svg{width:100%;height:auto;display:block}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}
+.confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (max-height:640px){#scene{height:20vh}.nb{height:48px;font-size:22px}.tool{height:44px}}
+@media (orientation:landscape) and (max-height:500px){#scene{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="ic" id="menuBtn" aria-label="Menü">☰</button>
+    <div class="where"><b id="stName">🌲 Çam Ormanı</b><div class="dots" id="dots"></div></div>
+    <div class="pill streak" id="streakPill">🔥 <span id="streakEl">0</span></div>
+    <div class="pill" id="scorePill">⭐ <span id="scoreEl">0</span></div>
+    <button class="ic" id="sndBtn" aria-label="Ses">🔊</button>
+  </header>
+  <div id="scene"></div>
+  <div class="card">
+    <div class="cardtop"><span class="chip" id="clefChip">𝄞 Sol Anahtarı</span><span class="chip rev hidden" id="revChip">🔁 Tekrar notası</span></div>
+    <div id="staff"></div>
+    <div id="msg">Bu hangi nota? 🎵</div>
+  </div>
+  <div id="answers"></div>
+  <div id="hearPanel" class="hidden"></div>
+  <div class="tools">
+    <button class="tool" id="hintBtn">💡 İpucu</button>
+    <button class="tool" id="replayBtn">🔊 Dinle</button>
+  </div>
+</div>
+<div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const NAMES = ['Do','Re','Mi','Fa','Sol','La','Si'];
+const COLORS = {Do:'#e53935',Re:'#fb8c00',Mi:'#fdd835',Fa:'#43a047',Sol:'#039be5',La:'#3949ab',Si:'#8e24aa'};
+const TEXTCOL = {Mi:'#5d4300'};
+// pos: 0 = alttaki 1. çizgi, her adım bir çizgi/aralık
+const NOTES = [
+  {id:'G-C4',clef:'G',name:'Do', pos:-2,midi:60},
+  {id:'G-D4',clef:'G',name:'Re', pos:-1,midi:62},
+  {id:'G-E4',clef:'G',name:'Mi', pos:0, midi:64},
+  {id:'G-F4',clef:'G',name:'Fa', pos:1, midi:65},
+  {id:'G-G4',clef:'G',name:'Sol',pos:2, midi:67},
+  {id:'G-A4',clef:'G',name:'La', pos:3, midi:69},
+  {id:'G-B4',clef:'G',name:'Si', pos:4, midi:71},
+  {id:'G-C5',clef:'G',name:'Do', pos:5, midi:72},
+  {id:'F-C4',clef:'F',name:'Do', pos:10,midi:60},
+  {id:'F-B3',clef:'F',name:'Si', pos:9, midi:59},
+  {id:'F-A3',clef:'F',name:'La', pos:8, midi:57},
+  {id:'F-G3',clef:'F',name:'Sol',pos:7, midi:55},
+  {id:'F-F3',clef:'F',name:'Fa', pos:6, midi:53},
+];
+const byId = Object.fromEntries(NOTES.map(n => [n.id, n]));
+const CLEFNAME = {G:'𝄞 Sol Anahtarı', F:'𝄢 Fa Anahtarı'};
+const REF = {
+  G:{pos:2,name:'Sol',tip:'Sol anahtarı 2. çizgiyi sarar, orası <b>Sol</b>.'},
+  F:{pos:6,name:'Fa', tip:'Fa anahtarının iki noktası arasındaki çizgi <b>Fa</b>.'}
+};
+const STATIONS = [
+  {name:'Çam Ormanı',emoji:'🌲',sky1:'#6fc3f2',sky2:'#e3f6ff',sun:'#ffd54f',m1:'#8fb3d1',m2:'#77c46b',tree:'#2e7d4f',ground:'#86d16b',snow:0,stars:0,lake:0,cloud:.95,bg1:'#bfe8ff',bg2:'#eaffea'},
+  {name:'Karlı Dağlar',emoji:'🏔️',sky1:'#9ec2ff',sky2:'#f1f6ff',sun:'#fff3b0',m1:'#7d8fb0',m2:'#e4edf7',tree:'#2f6f5a',ground:'#f4f8ff',snow:1,stars:0,lake:0,cloud:.9,bg1:'#d6e6ff',bg2:'#ffffff'},
+  {name:'Mavi Göl',emoji:'🏞️',sky1:'#59c1e8',sky2:'#dcf6ff',sun:'#ffe066',m1:'#6fa0c0',m2:'#6cbf7a',tree:'#2b7a55',ground:'#93d27a',snow:.6,stars:0,lake:1,cloud:.9,bg1:'#b3ecff',bg2:'#e6fff4'},
+  {name:'Gün Batımı Vadisi',emoji:'🌅',sky1:'#ff8f5a',sky2:'#ffd98a',sun:'#ff5d3a',m1:'#a0607a',m2:'#c8805e',tree:'#5b3a52',ground:'#dba56b',snow:0,stars:0,lake:0,cloud:.7,bg1:'#ffd2b0',bg2:'#fff3d6'},
+  {name:'Yıldızlı Gece',emoji:'🌙',sky1:'#18214d',sky2:'#3d4396',sun:'#f6f1c7',m1:'#2c3570',m2:'#26346a',tree:'#152043',ground:'#33427a',snow:.3,stars:1,lake:.6,cloud:.25,bg1:'#a9b4ff',bg2:'#e4e0ff'},
+];
+const LEG = 8;  // istasyona varmak için doğru cevap sayısı
+const PRAISE = ['Harika!','Süpersin!','Bravo!','Aferin sana!','Çok güzel!'];
+const TEXT = {n_do:'Do',n_re:'Re',n_mi:'Mi',n_fa:'Fa',n_sol:'Sol',n_la:'La',n_si:'Si',
+  q_do:'Do hangisi?',q_re:'Re hangisi?',q_mi:'Mi hangisi?',q_fa:'Fa hangisi?',q_sol:'Sol hangisi?',q_la:'La hangisi?',q_si:'Si hangisi?',
+  ok1:'Harika!',ok2:'Süpersin!',ok3:'Bravo!',ok4:'Aferin sana!',ok5:'Çok güzel!',near:'Çok yaklaştın! Bir daha dene.',far:'Olmadı, tekrar dene!',
+  dogrusu:'Doğrusu bu:',fixed:'Düzelttin, aferin!',whatnote:'Bu hangi nota?',findnote:'Dinle ve notayı bul!',station:'Yaşasın! İstasyona vardık!',
+  allfixed:'Tüm zor notaları düzelttin! Harikasın!',welcome:"Nota Treni'ne hoş geldin! Hadi yola çıkalım!",hint:'İşte sana bir ipucu!',streak:'Müthiş bir seri yapıyorsun!'};
+const nk = name => 'n_' + name.toLowerCase();
+const qk = name => 'q_' + name.toLowerCase();
+
+/* ---------- kayıt ---------- */
+const KEY = 'notaTreni.v1';
+const DEF = {name:'',score:0,bestStreak:0,stars:0,station:0,leg:0,legBad:0,stats:{},sound:true,mode:'G',qtype:'see'};
+let S;
+try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { S = Object.assign({}, DEF); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const st = id => (S.stats[id] ||= {ok:0,bad:0,weak:0});
+const weak = id => (S.stats[id]?.weak || 0);
+
+let Q = null, streak = 0, qCount = 0, lastId = null, welcomed = false, trainX = 88;
+// yanlış yapılan notalar için tekrar kuyruğu (önceki oturumlardaki zor notalarla başlar)
+let review = Object.entries(S.stats).filter(([id, s]) => s.weak >= 2 && byId[id])
+  .sort((a, b) => b[1].weak - a[1].weak).map(([id], i) => ({id, due: 2 + i * 3, need: 1}));
+
+/* ---------- ses ---------- */
+let AC = null; const BUF = {}; let clipsLoaded = false; let voiceSrc = [];
+function ac(){
+  if (!AC) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    AC = new C();
+  }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function unlock(){
+  const a = ac(); if (!a || clipsLoaded) return; clipsLoaded = true;
+  Object.keys(TEXT).forEach(k => fetch('ses/' + k + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+    .then(b => new Promise((res, rej) => a.decodeAudioData(b, res, rej))).then(buf => { BUF[k] = buf; }).catch(() => {}));
+}
+function stopVoice(){ voiceSrc.forEach(s => { try { s.stop(); } catch (e) {} }); voiceSrc = []; try { speechSynthesis.cancel(); } catch (e) {} }
+// Ses kayıtlarını sırayla çalar; kayıt yoksa telefonun Türkçe sesiyle okur. Toplam süreyi (sn) döner.
+function say(keys){
+  if (!S.sound || !keys.length) return 0;
+  const a = ac(); stopVoice();
+  if (a && keys.every(k => BUF[k])) {
+    let t = a.currentTime + 0.03;
+    keys.forEach(k => { const s = a.createBufferSource(); s.buffer = BUF[k]; s.connect(a.destination); s.start(t); voiceSrc.push(s); t += BUF[k].duration + 0.08; });
+    return t - a.currentTime;
+  }
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(keys.map(k => TEXT[k]).join(' '));
+    u.lang = 'tr-TR'; u.rate = 0.95; u.pitch = 1.15;
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('tr')); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }
+  return keys.length * 0.9;
+}
+function tone(f, t0, dur, type, vol){
+  const a = AC; const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function pitch(midi, delay = 0){
+  if (!S.sound || !ac()) return;
+  const t = AC.currentTime + delay, f = 440 * Math.pow(2, (midi - 69) / 12);
+  tone(f, t, 1.2, 'triangle', 0.32); tone(f * 2, t, 0.5, 'sine', 0.05); tone(f * 3, t, 0.25, 'sine', 0.02);
+}
+function whistle(){
+  if (!S.sound || !ac()) return; const t = AC.currentTime;
+  [[587,0],[740,0],[587,.45],[740,.45]].forEach(([f, d]) => tone(f, t + d, 0.38, 'sine', 0.12));
+}
+function chug(){
+  if (!S.sound || !ac()) return; const t = AC.currentTime;
+  for (let i = 0; i < 4; i++) tone(90 + (i % 2) * 20, t + i * 0.18, 0.12, 'triangle', 0.08);
+}
+
+/* ---------- nota çizimi ---------- */
+const Y = p => 140 - 8 * p;
+// Noto Music yazı tipinde iki anahtarın taban çizgisi de alt çizgiye yakın
+const CLEF_Y = {G: 135, F: 135};
+function noteSVG(x, p, col){
+  let s = '';
+  const led = [];
+  if (p <= -2) for (let q = -2; q >= p; q -= 2) led.push(q);
+  if (p >= 10) for (let q = 10; q <= p; q += 2) led.push(q);
+  led.forEach(q => s += `<line x1="${x-17}" x2="${x+17}" y1="${Y(q)}" y2="${Y(q)}" stroke="#22304a" stroke-width="1.8"/>`);
+  const y = Y(p);
+  s += p < 4
+    ? `<line x1="${x+9.3}" x2="${x+9.3}" y1="${y-2}" y2="${y-52}" stroke="${col}" stroke-width="2.4"/>`
+    : `<line x1="${x-9.3}" x2="${x-9.3}" y1="${y+2}" y2="${y+52}" stroke="${col}" stroke-width="2.4"/>`;
+  s += `<ellipse cx="${x}" cy="${y}" rx="10.2" ry="7.3" transform="rotate(-20 ${x} ${y})" fill="${col}"/>`;
+  return s;
+}
+function staffBase(clef, W, hint){
+  const L = 6, R = W - 6;
+  let s = `<svg viewBox="0 0 ${W} 200" xmlns="http://www.w3.org/2000/svg">`;
+  if (hint) { const r = REF[clef]; s += `<rect x="${L}" y="${Y(r.pos)-4.5}" width="${R-L}" height="9" rx="4.5" fill="#ffd54f" opacity=".75"/>`; }
+  for (let i = 0; i < 5; i++) s += `<line x1="${L}" x2="${R}" y1="${Y(i*2)}" y2="${Y(i*2)}" stroke="#22304a" stroke-width="1.7"/>`;
+  s += clef === 'G'
+    ? `<text x="${L+6}" y="${CLEF_Y.G}" class="clef" font-size="64">𝄞</text>`
+    : `<text x="${L+6}" y="${CLEF_Y.F}" class="clef" font-size="64">𝄢</text>`;
+  return s;
+}
+function staffSVG(n, o = {}){
+  const W = o.W || 320, nx = o.nx || 215;
+  let s = staffBase(n.clef, W, o.hint);
+  if (o.hint) {
+    const r = REF[n.clef], gx = 105, d = n.pos - r.pos, k = Math.abs(d);
+    s += `<ellipse cx="${gx}" cy="${Y(r.pos)}" rx="10.2" ry="7.3" transform="rotate(-20 ${gx} ${Y(r.pos)})" fill="${COLORS[r.name]}" opacity=".85"/>`;
+    s += `<text x="${gx}" y="${Y(r.pos) + (d > 0 ? 26 : -14)}" text-anchor="middle" class="lbl" style="font-size:17px" fill="${COLORS[r.name]}">${r.name}</text>`;
+    for (let i = 1; i < k; i++) {
+      const x = gx + (nx - gx) * i / k, p = r.pos + Math.sign(d) * i;
+      s += `<circle cx="${x}" cy="${Y(p)}" r="4.5" fill="#ff9800"/><text x="${x}" y="${Y(p) + (d > 0 ? -9 : 16)}" text-anchor="middle" font-size="11" font-weight="800" fill="#e65100">${i}</text>`;
+    }
+    if (k) s += `<text x="${nx + 22}" y="${Y(n.pos) + 4}" font-size="12" font-weight="800" fill="#e65100">${k}</text>`;
+  }
+  s += noteSVG(nx, n.pos, o.color || '#22304a');
+  if (o.label) s += `<text x="${nx}" y="194" text-anchor="middle" class="lbl" fill="${COLORS[n.name]}" stroke="#fff" stroke-width="3" paint-order="stroke">${n.name}</text>`;
+  return s + '</svg>';
+}
+const HX = [104, 168, 232, 296];
+function staffHearSVG(){
+  const clef = Q.note.clef;
+  let s = staffBase(clef, 320, Q.hint);
+  if (Q.hint) { const r = REF[clef]; s += `<text x="70" y="${Y(r.pos) - 7}" font-size="12" font-weight="800" fill="#e65100">${r.name}</text>`; }
+  Q.cands.forEach((c, i) => {
+    const stt = Q.cstate[i] || '';
+    const col = stt === 'good' || stt === 'reveal' ? '#2e7d32' : stt === 'bad' ? '#e53935' : '#22304a';
+    s += `<g class="cand ${stt}" data-i="${i}"><rect class="hit" x="${HX[i]-31}" y="14" width="62" height="184" rx="14"/>${noteSVG(HX[i], c.pos, col)}`;
+    if (stt === 'bad' || stt === 'good') s += `<text x="${HX[i]}" y="194" text-anchor="middle" class="lbl" fill="${COLORS[c.name]}" stroke="#fff" stroke-width="3" paint-order="stroke">${c.name}</text>`;
+    s += '</g>';
+  });
+  return s + '</svg>';
+}
+
+/* ---------- manzara ---------- */
+function buildScene(){
+  const peaks = [[0,104],[45,62],[86,98],[135,36],[185,92],[236,54],[286,100],[330,46],[376,90],[400,72]];
+  const mpts = peaks.map(p => p.join(',')).join(' ') + ' 400,140 0,140';
+  let snow = '';
+  for (let i = 1; i < peaks.length - 1; i++) {
+    const [px, py] = peaks[i], [lx, ly] = peaks[i-1], [rx, ry] = peaks[i+1];
+    if (py > ly || py > ry) continue;
+    const t = 0.3, a = [px + (lx - px) * t, py + (ly - py) * t], b = [px + (rx - px) * t, py + (ry - py) * t];
+    snow += `<polygon points="${px},${py} ${a[0]},${a[1]} ${(a[0]+px)/2},${a[1]-3} ${px},${a[1]+2} ${(b[0]+px)/2},${b[1]-3} ${b[0]},${b[1]}"/>`;
+  }
+  const treeX = [[8,20],[22,26],[52,18],[66,24],[140,22],[156,16],[176,26],[246,20],[262,27],[280,17],[300,22]];
+  const trees = treeX.map(([x, h]) => {
+    const b = 133, w = h * 0.42;
+    return `<rect x="${x-1.5}" y="${b-4}" width="3" height="5" fill="#6d4c41"/><polygon points="${x},${b-h} ${x-w*.6},${b-h*.45} ${x+w*.6},${b-h*.45}"/><polygon points="${x},${b-h*.7} ${x-w*.8},${b-h*.2} ${x+w*.8},${b-h*.2}"/><polygon points="${x},${b-h*.45} ${x-w},${b-2} ${x+w},${b-2}"/>`;
+  }).join('');
+  let stars = '';
+  for (let i = 0; i < 26; i++) { const x = (i * 97) % 400, y = 6 + (i * 37) % 70; stars += `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1 : 1.6}" fill="#fff" class="${i % 2 ? 'twinkle' : ''}" style="animation-delay:${-i*0.3}s"/>`; }
+  let sleepers = ''; for (let x = 2; x < 400; x += 13) sleepers += `<rect x="${x}" y="149" width="8" height="5" rx="1" fill="#8d6e63"/>`;
+  const wheel = (x) => `<g transform="translate(${x},37)"><g class="spin"><circle r="6" fill="#37474f"/><path d="M-5,0H5M0,-5V5" stroke="#b0bec5" stroke-width="1.3"/><circle r="2" fill="#ffca28"/></g></g>`;
+  const wagon = (x, c, d) => `<rect x="${x-2}" y="8" width="40" height="4" rx="2" fill="${d}"/><rect x="${x}" y="11" width="36" height="21" rx="4" fill="${c}"/><rect x="${x+5}" y="15" width="10" height="8" rx="2" fill="#e3f2fd"/><rect x="${x+21}" y="15" width="10" height="8" rx="2" fill="#e3f2fd"/><rect x="${x-1}" y="30" width="38" height="4" rx="1" fill="#37474f"/>${wheel(x+8)}${wheel(x+28)}`;
+  $('#scene').innerHTML = `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient></defs>
+  <rect width="400" height="170" fill="url(#sky)"/>
+  <g style="opacity:var(--stars)">${stars}</g>
+  <circle cx="338" cy="30" r="15" style="fill:var(--sun)"/>
+  <g style="opacity:var(--cloud)" fill="#fff">
+    <g class="cloud"><ellipse cx="40" cy="30" rx="22" ry="9"/><ellipse cx="54" cy="24" rx="14" ry="10"/><ellipse cx="30" cy="26" rx="10" ry="7"/></g>
+    <g class="cloud c2"><ellipse cx="20" cy="55" rx="18" ry="7"/><ellipse cx="31" cy="50" rx="11" ry="8"/></g>
+  </g>
+  <polygon points="${mpts}" style="fill:var(--m1)"/>
+  <g fill="#fff" style="opacity:var(--snow)">${snow}</g>
+  <path d="M0,126 C40,106 70,110 110,121 C150,132 182,104 230,113 C270,121 300,105 340,115 C370,121 390,111 400,113 L400,140 L0,140Z" style="fill:var(--m2)"/>
+  <rect y="132" width="400" height="40" style="fill:var(--ground)"/>
+  <ellipse cx="205" cy="139" rx="85" ry="5" fill="#4fc3f7" style="opacity:var(--lake)"/>
+  <g style="fill:var(--tree)">${trees}</g>
+  <g>
+    <rect x="336" y="110" width="52" height="38" rx="2" fill="#ffe0b2"/>
+    <polygon points="330,112 362,91 394,112" fill="#e64a19"/>
+    <circle cx="362" cy="104" r="4.2" fill="#fff" stroke="#5d4037" stroke-width="1"/>
+    <rect x="356" y="125" width="12" height="23" rx="2" fill="#8d6e63"/>
+    <rect x="341" y="118" width="10" height="9" rx="1.5" fill="#81d4fa"/><rect x="373" y="118" width="10" height="9" rx="1.5" fill="#81d4fa"/>
+    <line x1="362" y1="91" x2="362" y2="76" stroke="#5d4037" stroke-width="1.5"/>
+    <polygon class="flag" points="362,76 376,80 362,84" fill="#ff1744"/>
+  </g>
+  <rect y="146.5" width="400" height="3" fill="#78909c"/>
+  ${sleepers}
+  <rect y="154" width="400" height="16" fill="rgba(0,0,0,.08)"/>
+  <g id="trainX" style="transform:translateX(88px)"><g id="train"><g transform="translate(0,105)"><g class="bob">
+    ${wagon(-84, '#fbc02d', '#f57f17')}
+    <rect x="-48" y="27" width="6" height="3" fill="#37474f"/>
+    ${wagon(-42, '#42a5f5', '#1565c0')}
+    <rect x="-6" y="27" width="6" height="3" fill="#37474f"/>
+    <rect x="-2" y="-3" width="28" height="5" rx="2" fill="#37474f"/>
+    <rect x="0" y="0" width="24" height="30" rx="3" fill="#e53935"/>
+    <rect x="5" y="5" width="14" height="10" rx="2" fill="#e3f2fd"/>
+    <rect x="22" y="11" width="32" height="19" rx="6" fill="#ef5350"/>
+    <rect x="30" y="11" width="3" height="19" fill="#ffca28"/><rect x="43" y="11" width="3" height="19" fill="#ffca28"/>
+    <rect x="42" y="-1" width="8" height="13" fill="#37474f"/><rect x="40" y="-5" width="12" height="5" rx="1.5" fill="#263238"/>
+    <circle cx="34" cy="10" r="4" fill="#ffca28"/>
+    <circle cx="54" cy="20" r="3" fill="#fff59d"/>
+    <rect x="-2" y="30" width="58" height="4" rx="1" fill="#37474f"/>
+    <polygon points="54,30 62,38 54,38" fill="#455a64"/>
+    ${wheel(8)}${wheel(27)}${wheel(45)}
+  </g></g></g></g>
+  <g id="puffs"></g>
+  </svg>`;
+}
+function applyTheme(){
+  const t = STATIONS[S.station % STATIONS.length], sc = $('#scene');
+  ['sky1','sky2','sun','m1','m2','tree','ground','snow','stars','lake','cloud'].forEach(k => sc.style.setProperty('--' + k, t[k]));
+  document.body.style.setProperty('--bg1', t.bg1); document.body.style.setProperty('--bg2', t.bg2);
+  $('meta[name=theme-color]').content = t.bg1;
+  $('#stName').textContent = t.emoji + ' ' + t.name;
+}
+function placeTrain(animate){
+  const el = $('#trainX'); trainX = 88 + (270 - 88) * Math.min(S.leg, LEG) / LEG;
+  if (!animate) { el.classList.add('notrans'); el.style.transform = `translateX(${trainX}px)`; el.getBoundingClientRect(); el.classList.remove('notrans'); return; }
+  el.style.transform = `translateX(${trainX}px)`;
+  const tr = $('#train'); tr.classList.add('moving'); chug();
+  clearTimeout(placeTrain.t); placeTrain.t = setTimeout(() => tr.classList.remove('moving'), 1150);
+  for (let i = 0; i < 3; i++) setTimeout(smoke, i * 280);
+}
+function smoke(){
+  const g = $('#puffs'); const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  c.setAttribute('cx', trainX + 46); c.setAttribute('cy', 96); c.setAttribute('r', 4); c.setAttribute('fill', 'rgba(255,255,255,.85)');
+  c.setAttribute('class', 'smoke'); g.appendChild(c); setTimeout(() => c.remove(), 1900);
+}
+function notePuff(name){
+  const g = $('#puffs'); const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  t.setAttribute('x', trainX + 40); t.setAttribute('y', 96); t.setAttribute('font-size', 18); t.setAttribute('font-weight', 800);
+  t.setAttribute('fill', COLORS[name] || '#fff'); t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', 1.2); t.setAttribute('paint-order', 'stroke');
+  t.setAttribute('class', 'puff'); t.textContent = '♪'; g.appendChild(t); setTimeout(() => t.remove(), 1700);
+}
+
+/* ---------- soru seçimi ---------- */
+function pool(){
+  if (S.mode === 'G') return NOTES.filter(n => n.clef === 'G');
+  if (S.mode === 'F') return NOTES.filter(n => n.clef === 'F');
+  if (S.mode === 'hard') return NOTES.filter(n => weak(n.id) > 0);
+  return NOTES;
+}
+function buttonNames(){
+  if (S.mode === 'F') return ['Fa','Sol','La','Si','Do'];
+  return NAMES;
+}
+function pickNote(){
+  const p = pool(); if (!p.length) return null;
+  const due = review.find(r => r.due <= qCount && r.id !== lastId && p.some(n => n.id === r.id));
+  if (due) return {note: byId[due.id], review: true};
+  let c = p.filter(n => n.id !== lastId); if (!c.length) c = p;
+  const w = c.map(n => 1 + 2 * weak(n.id)); let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < c.length; i++) { r -= w[i]; if (r <= 0) return {note: c[i], review: false}; }
+  return {note: c[c.length - 1], review: false};
+}
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function makeCands(n){
+  const others = shuffle(NOTES.filter(x => x.clef === n.clef && x.name !== n.name));
+  const pick = []; const nb = others.find(x => Math.abs(x.pos - n.pos) === 1);
+  if (nb && Math.random() < 0.7) pick.push(nb);
+  for (const x of others) { if (pick.length >= 3) break; if (!pick.includes(x)) pick.push(x); }
+  return shuffle([n, ...pick]);
+}
+function addReview(id){
+  const r = review.find(r => r.id === id);
+  if (r) { r.need = 2; r.due = qCount + 2; } else review.push({id, due: qCount + 2, need: 2});
+}
+function reviewOk(id){
+  const i = review.findIndex(r => r.id === id); if (i < 0) return;
+  if (--review[i].need <= 0) review.splice(i, 1); else review[i].due = qCount + 3;
+}
+
+/* ---------- oyun akışı ---------- */
+function next(){
+  qCount++;
+  const pk = pickNote();
+  if (!pk) { allFixed(); return; }
+  const type = S.qtype === 'mix' ? (Math.random() < 0.5 ? 'see' : 'hear') : S.qtype;
+  Q = Object.assign(pk, {type, hint: false, tries: 0, recorded: false, reveal: false, locked: false, cstate: {}});
+  if (type === 'hear') Q.cands = makeCands(Q.note);
+  lastId = Q.note.id;
+  render();
+  if (type === 'hear') setTimeout(() => { if (Q && Q.type === 'hear') say([qk(Q.note.name)]); }, 300);
+}
+function render(){
+  if (!Q) return;
+  $('#clefChip').textContent = CLEFNAME[Q.note.clef];
+  $('#revChip').classList.toggle('hidden', !Q.review);
+  renderStaff();
+  const hear = Q.type === 'hear';
+  $('#answers').classList.toggle('hidden', hear);
+  $('#replayBtn').textContent = hear ? '🔊 Tekrar dinle' : '🔊 Notayı çal';
+  if (!hear) {
+    const names = buttonNames();
+    $('#answers').className = names.length === 5 ? 'cols3' : '';
+    $('#answers').innerHTML = names.map(n => `<button class="nb" data-name="${n}" style="--c:${COLORS[n]};--t:${TEXTCOL[n] || '#fff'}">${n}</button>`).join('');
+    msg('Bu hangi nota? 🎵');
+  } else {
+    msg(`<span class="ask">🎧 <span style="color:${COLORS[Q.note.name]}">${Q.note.name}</span> hangisi?</span>`);
+  }
+  $('#hintBtn').disabled = false;
+}
+function renderStaff(){
+  if (Q.type === 'hear') { $('#staff').innerHTML = staffHearSVG(); return; }
+  const col = Q.locked && !Q.reveal ? '#2e7d32' : '#22304a';
+  $('#staff').innerHTML = staffSVG(Q.note, {hint: Q.hint, label: Q.reveal || Q.locked, color: col});
+}
+function msg(h, small){ const m = $('#msg'); m.innerHTML = '<span>' + h + '</span>'; m.classList.toggle('small', !!small); }
+const nameDist = (a, b) => { const d = Math.abs(NAMES.indexOf(a) - NAMES.indexOf(b)); return Math.min(d, 7 - d); };
+
+function onAnswer(picked, ui){
+  if (!Q || Q.locked) return;
+  unlock();
+  const ok = picked.name === Q.note.name;
+  if (Q.reveal) {             // doğrusu gösterildi, ona dokunması bekleniyor
+    if (!ok) return;
+    Q.locked = true; ui.good(); renderStaff();
+    const d = say([nk(picked.name)]); pitch(Q.note.midi, d);
+    msg(`Aferin! Bu <b>${Q.note.name}</b>. Bir dahakine bileceksin 💪`);
+    setTimeout(next, (d + 1.2) * 1000);
+    return;
+  }
+  if (ok) {
+    Q.locked = true; ui.good();
+    const first = Q.tries === 0;
+    let pts = first ? (Q.hint ? 5 : 10) : 4;
+    if (first) { streak++; pts += Math.min(streak - 1, 5); }
+    const fixed = Q.review && first; if (fixed) pts += 5;
+    S.score += pts; S.bestStreak = Math.max(S.bestStreak, streak);
+    const s = st(Q.note.id); s.ok++; if (first && !Q.hint) s.weak = Math.max(0, s.weak - 1);
+    if (first) reviewOk(Q.note.id);
+    S.leg++; save();
+    renderStaff(); floatPts(pts); notePuff(Q.note.name); placeTrain(true); hud();
+    const keys = [nk(Q.note.name)];
+    let text = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    if (fixed) { keys.push('fixed'); text = 'Düzelttin, aferin!'; }
+    else if (first && streak >= 5 && streak % 5 === 0) { keys.push('streak'); text = `${streak} doğru üst üste! 🔥`; }
+    else if (Math.random() < 0.35) keys.push('ok' + (1 + PRAISE.indexOf(text)));
+    const d = say(keys); pitch(Q.note.midi, Math.min(d, 0.75));
+    msg(`🎉 ${text} Bu <b style="color:${COLORS[Q.note.name]}">${Q.note.name}</b> &nbsp;+${pts}`);
+    setTimeout(() => S.leg >= LEG ? arrive() : next(), Math.max(d + 0.6, 1.8) * 1000);
+    return;
+  }
+  // yanlış
+  Q.tries++; streak = 0; S.legBad++;
+  if (!Q.recorded) { Q.recorded = true; const s = st(Q.note.id); s.bad++; s.weak = Math.min(8, s.weak + 2); addReview(Q.note.id); }
+  save(); hud(); ui.bad();
+  try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+  const near = Q.type === 'hear' ? Math.abs(picked.pos - Q.note.pos) === 1 : nameDist(picked.name, Q.note.name) === 1;
+  if (Q.tries >= 2) {
+    Q.reveal = true; ui.reveal(); renderStaff();
+    say([nk(picked.name), 'dogrusu', nk(Q.note.name)]);
+    msg(`Doğrusu <b style="color:${COLORS[Q.note.name]}">${Q.note.name}</b>! Şimdi ona dokun 👆`);
+    $('#hintBtn').disabled = true;
+  } else {
+    say([nk(picked.name), near ? 'near' : 'far']);
+    msg(near ? `Bu <b>${picked.name}</b>… Çok yaklaştın! 🤏 Bir daha dene.` : `Bu <b>${picked.name}</b>. Olmadı, tekrar dene! 💪`);
+  }
+}
+function answerButton(btn){
+  const name = btn.dataset.name;
+  onAnswer({name, pos: null}, {
+    good(){ btn.classList.remove('pulse'); btn.classList.add('good'); },
+    bad(){ btn.classList.add('bad'); btn.disabled = true; },
+    reveal(){ document.querySelectorAll('.nb').forEach(b => { if (b.dataset.name === Q.note.name) { b.disabled = false; b.classList.remove('dim'); b.classList.add('pulse'); } else { b.classList.add('dim'); b.disabled = true; } }); }
+  });
+}
+function answerCand(i){
+  const c = Q.cands[i]; if (Q.cstate[i] === 'bad' || Q.cstate[i] === 'dim') return;
+  onAnswer(c, {
+    good(){ Q.cstate[i] = 'good'; },
+    bad(){ Q.cstate[i] = 'bad'; renderStaff(); },
+    reveal(){ Q.cands.forEach((x, j) => { if (x.name === Q.note.name) Q.cstate[j] = 'reveal'; else if (Q.cstate[j] !== 'bad') Q.cstate[j] = 'dim'; }); }
+  });
+}
+function hint(){
+  if (!Q || Q.hint || Q.locked || Q.reveal) return;
+  unlock(); Q.hint = true; $('#hintBtn').disabled = true;
+  const r = REF[Q.note.clef], d = Q.note.pos - r.pos;
+  if (Q.type === 'see') {
+    const wrong = shuffle([...document.querySelectorAll('.nb')].filter(b => b.dataset.name !== Q.note.name && !b.disabled));
+    const keep = buttonNames().length === 5 ? 1 : 2;
+    wrong.slice(keep).forEach(b => { b.classList.add('dim'); b.disabled = true; });
+  } else {
+    const far = Q.cands.map((c, i) => [i, Math.abs(c.pos - Q.note.pos)]).filter(([i]) => Q.cands[i].name !== Q.note.name && !Q.cstate[i]).sort((a, b) => b[1] - a[1]);
+    if (far.length > 1) Q.cstate[far[0][0]] = 'dim';
+  }
+  renderStaff();
+  const who = Q.type === 'see' ? 'Notan' : `<b>${Q.note.name}</b>`;
+  const rel = d === 0 ? `${who} tam <b>${r.name}</b> çizgisinde!` : `${who}, ${r.name}'dan <b>${Math.abs(d)} adım ${d > 0 ? 'yukarıda ⬆️' : 'aşağıda ⬇️'}</b>`;
+  msg(`💡 ${r.tip}<br>${rel}${Q.type === 'see' && d ? ' — noktaları say!' : ''}`, true);
+  say(['hint']);
+}
+function replay(){
+  if (!Q) return; unlock();
+  if (Q.type === 'hear') say([qk(Q.note.name)]); else pitch(Q.note.midi);
+}
+function arrive(){
+  const t = STATIONS[S.station % STATIONS.length], nx = STATIONS[(S.station + 1) % STATIONS.length];
+  const k = S.legBad === 0 ? 3 : S.legBad <= 3 ? 2 : 1;
+  S.stars += k; whistle(); setTimeout(() => say(['station']), 900); confetti();
+  sheet(`<div class="big">🎉🚂</div><h2>${t.name} istasyonuna vardın!</h2>
+    <div class="starsrow">${'⭐'.repeat(k)}<span style="opacity:.25">${'⭐'.repeat(3 - k)}</span></div>
+    <p>${k === 3 ? 'Hiç hata yapmadın, muhteşem!' : k === 2 ? 'Çok iyi gidiyorsun!' : 'Pratik yaptıkça daha da iyi olacaksın!'}</p>
+    <p>Sıradaki durak: <b>${nx.emoji} ${nx.name}</b></p>
+    <button class="primary" data-act="go">Yola devam! 🚂</button>`);
+  S.station++; S.leg = 0; S.legBad = 0; save(); hud();
+}
+function allFixed(){
+  Q = null; say(['allfixed']); confetti();
+  S.mode = 'mix'; save();
+  sheet(`<div class="big">🏆</div><h2>Tüm zor notaları düzelttin!</h2><p>Harikasın ${esc(S.name)}! Artık karışık sorularla devam edelim.</p><button class="primary" data-act="go">Devam! 🚂</button>`);
+}
+
+/* ---------- ekranlar ---------- */
+function esc(s){ return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function hardList(){ return NOTES.filter(n => weak(n.id) > 0).sort((a, b) => weak(b.id) - weak(a.id)); }
+function sheet(h){ $('#sheet').innerHTML = h; $('#modal').classList.remove('hidden'); $('#sheet').scrollTop = 0; }
+function closeSheet(){ $('#modal').classList.add('hidden'); }
+function home(){
+  const hard = hardList().length;
+  const qt = (v, t, s) => `<button data-act="qtype" data-v="${v}" class="${S.qtype === v ? 'on' : ''}">${t}<small>${s}</small></button>`;
+  sheet(`<div class="hero">${ICON}<h1>Nota Treni</h1></div>
+    <div class="namein">👧 Adın: <input id="nameIn" value="${esc(S.name)}" placeholder="Adını yaz" maxlength="16" autocomplete="off"></div>
+    <div class="stats3"><div>⭐<b>${S.score}</b><small>Puan</small></div><div>🏅<b>${S.stars}</b><small>Yıldız</small></div><div>🔥<b>${S.bestStreak}</b><small>En uzun seri</small></div></div>
+    <div class="lbltitle">Nasıl oynayalım?</div>
+    <div class="seg">${qt('see', '👀 Gör', 'notanın adını bul')}${qt('hear', '👂 Dinle', 'söylenen notayı bul')}${qt('mix', '🔀 Karışık', 'ikisi birden')}</div>
+    <div class="lbltitle">Hangi anahtarla yola çıkalım?</div>
+    <div class="modes">
+      <button class="mode m-G" data-act="start" data-m="G"><span class="ci">𝄞</span><span>Sol Anahtarı<small>Do Re Mi Fa Sol La Si Do</small></span></button>
+      <button class="mode m-F" data-act="start" data-m="F"><span class="ci">𝄢</span><span>Fa Anahtarı<small>Do Si La Sol Fa</small></span></button>
+      <button class="mode m-mix" data-act="start" data-m="mix"><span class="ci" style="font-size:30px">𝄞𝄢</span><span>İkisi Karışık<small>Hem sol hem fa anahtarı</small></span></button>
+    </div>
+    <div class="row2">
+      <button class="sbtn" data-act="hardview">🔁 Zor Notalarım (${hard})</button>
+      <button class="sbtn" data-act="guide">📖 Nota Rehberi</button>
+    </div>
+    ${Q ? '<button class="primary" data-act="close">Oyuna dön ▶️</button>' : ''}
+    <button class="link" data-act="reset">Tüm ilerlemeyi sıfırla</button>`);
+}
+function hardView(){
+  const l = hardList();
+  const rows = l.map(n => { const s = st(n.id); return `<div class="hrow">${staffSVG(n, {W: 150, nx: 112})}<div class="nm" style="color:${COLORS[n.name]}">${n.name}</div><div class="ct">${n.clef === 'G' ? 'Sol anahtarı' : 'Fa anahtarı'}<br>❌ ${s.bad} &nbsp; ✅ ${s.ok}<div class="bar"><i style="width:${s.weak / 8 * 100}%"></i></div></div></div>`; }).join('');
+  sheet(`<h2>🔁 Zor Notalarım</h2>
+    ${l.length ? `<p>Bu notalarda zorlandın. Kırmızı çubuk bitene kadar tekrar soracağım!</p><div class="hardlist">${rows}</div><button class="primary" data-act="start" data-m="hard">Bunları çalışalım! 💪</button>` : '<p class="big">🌟</p><p>Şu an zorlandığın nota yok. Süpersin!</p>'}
+    <button class="sbtn" style="width:100%;margin-top:10px" data-act="home">⬅️ Geri</button>`);
+}
+function guide(){
+  const cell = n => `<button class="gcell" data-act="play" data-id="${n.id}">${staffSVG(n, {W: 150, nx: 112})}<span style="color:${COLORS[n.name]}">${n.name}</span></button>`;
+  sheet(`<h2>📖 Nota Rehberi</h2><p>Notaya dokun, adını ve sesini duy!</p>
+    <div class="lbltitle">𝄞 Sol Anahtarı</div><div class="guide">${NOTES.filter(n => n.clef === 'G').map(cell).join('')}</div>
+    <div class="lbltitle">𝄢 Fa Anahtarı</div><div class="guide">${NOTES.filter(n => n.clef === 'F').sort((a, b) => a.pos - b.pos).map(cell).join('')}</div>
+    <p style="font-size:14px">💡 Sol anahtarı 2. çizgiyi sarar: orası Sol.<br>💡 Fa anahtarının iki noktası arasındaki çizgi Fa.</p>
+    <button class="sbtn" style="width:100%" data-act="home">⬅️ Geri</button>`);
+}
+function start(m){
+  S.mode = m; save(); closeSheet(); lastId = null;
+  if (!welcomed) { welcomed = true; const d = say(['welcome']); setTimeout(next, Math.min(d, 3.4) * 1000 + 150); Q = null; msg('Tren kalkıyor… 🚂'); return; }
+  next();
+}
+function hud(){
+  $('#scoreEl').textContent = S.score;
+  $('#streakEl').textContent = streak;
+  $('#streakPill').classList.toggle('show', streak >= 2);
+  $('#dots').innerHTML = Array.from({length: LEG}, (_, i) => `<i class="${i < S.leg ? 'on' : ''}"></i>`).join('');
+  $('#sndBtn').textContent = S.sound ? '🔊' : '🔇';
+}
+function floatPts(p){
+  const r = $('#scorePill').getBoundingClientRect(); const f = document.createElement('div');
+  f.className = 'float'; f.textContent = '+' + p; f.style.left = (r.left + 4) + 'px'; f.style.top = (r.bottom + 2) + 'px';
+  document.body.appendChild(f); setTimeout(() => f.remove(), 1200);
+}
+function confetti(){
+  const box = document.createElement('div'); box.className = 'confetti'; const cs = Object.values(COLORS);
+  for (let i = 0; i < 70; i++) { const d = document.createElement('i'); d.style.left = Math.random() * 100 + '%'; d.style.background = cs[i % cs.length]; d.style.animationDelay = Math.random() * 0.7 + 's'; d.style.animationDuration = 1.8 + Math.random() * 1.5 + 's'; box.appendChild(d); }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 4200);
+}
+
+/* ---------- olaylar ---------- */
+document.addEventListener('pointerdown', unlock, {passive: true});
+$('#answers').addEventListener('click', e => { const b = e.target.closest('.nb'); if (b && !b.disabled) answerButton(b); });
+$('#staff').addEventListener('click', e => { const g = e.target.closest('[data-i]'); if (g && Q && Q.type === 'hear') answerCand(+g.dataset.i); });
+$('#hintBtn').addEventListener('click', hint);
+$('#replayBtn').addEventListener('click', replay);
+$('#menuBtn').addEventListener('click', home);
+$('#sndBtn').addEventListener('click', () => { S.sound = !S.sound; if (!S.sound) stopVoice(); save(); hud(); });
+$('#modal').addEventListener('input', e => { if (e.target.id === 'nameIn') { S.name = e.target.value.trim(); save(); } });
+$('#modal').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; unlock();
+  const a = b.dataset.act;
+  if (a === 'start') start(b.dataset.m);
+  else if (a === 'qtype') { S.qtype = b.dataset.v; save(); home(); }
+  else if (a === 'hardview') hardView();
+  else if (a === 'guide') guide();
+  else if (a === 'home') home();
+  else if (a === 'close') closeSheet();
+  else if (a === 'play') { const n = byId[b.dataset.id]; const d = say([nk(n.name)]); pitch(n.midi, Math.min(d, 0.7)); }
+  else if (a === 'go') { closeSheet(); applyTheme(); placeTrain(false); next(); }
+  else if (a === 'reset') { if (confirm('Tüm puanlar, yıldızlar ve zor nota kayıtları silinsin mi?')) { const keepName = S.name; S = Object.assign({}, DEF, {stats: {}, name: keepName}); review = []; streak = 0; Q = null; save(); applyTheme(); placeTrain(false); hud(); home(); } }
+});
+
+const ICON = `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" fill="#7cc8f5"/><polygon points="0,330 110,200 200,300 300,160 420,290 512,230 512,420 0,420" fill="#8fb3d1"/><path d="M0,370 C120,310 220,340 300,355 C390,372 450,330 512,340 V512 H0Z" fill="#77c46b"/><rect y="438" width="512" height="12" fill="#607d8b"/><g transform="translate(120,262) scale(4.3)"><rect x="-2" y="-3" width="28" height="5" rx="2" fill="#37474f"/><rect x="0" y="0" width="24" height="30" rx="3" fill="#e53935"/><rect x="5" y="5" width="14" height="10" rx="2" fill="#e3f2fd"/><rect x="22" y="11" width="32" height="19" rx="6" fill="#ef5350"/><rect x="42" y="-1" width="8" height="13" fill="#37474f"/><rect x="40" y="-5" width="12" height="5" rx="1.5" fill="#263238"/><rect x="-2" y="30" width="58" height="4" fill="#37474f"/><circle cx="8" cy="37" r="6" fill="#37474f"/><circle cx="27" cy="37" r="6" fill="#37474f"/><circle cx="45" cy="37" r="6" fill="#37474f"/></g><g fill="#fff"><circle cx="330" cy="225" r="20"/><circle cx="300" cy="185" r="30"/><circle cx="240" cy="140" r="62"/><circle cx="175" cy="160" r="48"/><circle cx="300" cy="125" r="45"/></g><g fill="#8e24aa"><ellipse rx="33" ry="24" transform="translate(222 178) rotate(-20)"/><rect x="243" y="70" width="13" height="104"/><path d="M256,70 C296,92 314,122 290,166 C298,132 284,112 256,104Z"/></g></svg>`;
+
+/* ---------- başlat ---------- */
+buildScene(); applyTheme(); placeTrain(false); hud(); home();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
