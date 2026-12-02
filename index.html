@@ -280,21 +280,21 @@ function unlock(){
 }
 function stopVoice(){ voiceSrc.forEach(s => { try { s.stop(); } catch (e) {} }); voiceSrc = []; try { speechSynthesis.cancel(); } catch (e) {} }
 // Ses kayıtlarını sırayla çalar; kayıt yoksa telefonun Türkçe sesiyle okur. Toplam süreyi (sn) döner.
-function say(keys){
+function say(keys, delay = 0){
   if (!S.sound || !keys.length) return 0;
   const a = ac(); stopVoice();
-  if (a && keys.every(k => BUF[k])) {
-    let t = a.currentTime + 0.03;
-    keys.forEach(k => { const s = a.createBufferSource(); s.buffer = BUF[k]; s.connect(a.destination); s.start(t); voiceSrc.push(s); t += BUF[k].duration + 0.08; });
+  if (a && keys.every(k => typeof k === 'number' || BUF[k])) {
+    let t = a.currentTime + 0.03 + delay;
+    keys.forEach(k => { if (typeof k === 'number') { t += k; return; } const s = a.createBufferSource(); s.buffer = BUF[k]; s.connect(a.destination); s.start(t); voiceSrc.push(s); t += BUF[k].duration + 0.08; });
     return t - a.currentTime;
   }
   if ('speechSynthesis' in window) {
-    const u = new SpeechSynthesisUtterance(keys.map(k => TEXT[k]).join(' '));
+    const u = new SpeechSynthesisUtterance(keys.filter(k => typeof k !== 'number').map(k => TEXT[k]).join(' '));
     u.lang = 'tr-TR'; u.rate = 0.85; u.pitch = 1.15;
     const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('tr')); if (v) u.voice = v;
-    speechSynthesis.speak(u);
+    if (delay) setTimeout(() => speechSynthesis.speak(u), delay * 1000); else speechSynthesis.speak(u);
   }
-  return keys.length * 0.9;
+  return keys.length * 0.9 + delay;
 }
 function tone(f, t0, dur, type, vol){
   const a = AC; const o = a.createOscillator(), g = a.createGain();
@@ -307,13 +307,53 @@ function pitch(midi, delay = 0){
   const t = AC.currentTime + delay, f = 440 * Math.pow(2, (midi - 69) / 12);
   tone(f, t, 1.2, 'triangle', 0.32); tone(f * 2, t, 0.5, 'sine', 0.05); tone(f * 3, t, 0.25, 'sine', 0.02);
 }
-function whistle(){
-  if (!S.sound || !ac()) return; const t = AC.currentTime;
-  [[587,0],[740,0],[587,.45],[740,.45]].forEach(([f, d]) => tone(f, t + d, 0.38, 'sine', 0.12));
+/* ---------- tren sesleri (sentez): buhar "çuf çuf" + buhar düdüğü ---------- */
+let NOISE;
+function noise(){
+  if (!NOISE) { const n = AC.sampleRate * 2; NOISE = AC.createBuffer(1, n, AC.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  return NOISE;
 }
-function chug(){
-  if (!S.sound || !ac()) return; const t = AC.currentTime;
-  for (let i = 0; i < 4; i++) tone(90 + (i % 2) * 20, t + i * 0.18, 0.12, 'triangle', 0.08);
+// Tek buhar püskürmesi: filtrelenmiş gürültü, hızlı başlayıp sönen
+function puff(t, vol, f, dur){
+  const a = AC, s = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = noise(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 0.8;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(bp).connect(g).connect(a.destination); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+}
+// Buhar düdüğü: üç sesli akor, hafif kayarak başlar, üstüne nefes sesi
+function blast(t, len, vol){
+  const a = AC, g = a.createGain(), out = a.createGain();
+  out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 0.05);
+  out.gain.setValueAtTime(vol, t + len - 0.1); out.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  out.connect(a.destination); g.gain.value = 0.34; g.connect(out);
+  [523, 659, 784].forEach((f, i) => {
+    const o = a.createOscillator(), v = a.createOscillator(), vg = a.createGain();
+    o.type = i ? 'sine' : 'triangle';
+    o.frequency.setValueAtTime(f * 0.93, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
+    v.frequency.value = 5.5; vg.gain.value = f * 0.004; v.connect(vg).connect(o.frequency);
+    o.connect(g); o.start(t); v.start(t); o.stop(t + len + 0.05); v.stop(t + len + 0.05);
+  });
+  const s = a.createBufferSource(), bp = a.createBiquadFilter(), ng = a.createGain();
+  s.buffer = noise(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.2; ng.gain.value = 0.18;
+  s.connect(bp).connect(ng).connect(out); s.start(t, Math.random()); s.stop(t + len + 0.05);
+}
+// İstasyona varınca uzun "düüüt düüüt"
+function whistle(){
+  if (!S.sound || !ac()) return; const t = AC.currentTime + 0.02;
+  blast(t, 0.45, 0.3); blast(t + 0.6, 0.8, 0.3);
+}
+// Tren ilerlerken: kısa "düt-düüt" ve hızlanıp yavaşlayan "çuf çuf". Sesin bittiği anı (sn) döner.
+const WHISTLE_LEN = 0.62;
+function trainSound(){
+  if (!S.sound || !ac()) return 0; const t = AC.currentTime + 0.02;
+  blast(t, 0.18, 0.26); blast(t + 0.24, 0.38, 0.26);
+  let x = t, gap = 0.24;
+  for (let i = 0; i < 8; i++) {
+    const fade = i < 3 ? 1 : 0.6 * Math.pow(0.8, i - 3);   // ses konuşurken arkada kısık kalsın
+    puff(x, (i % 2 ? 0.22 : 0.36) * fade, i % 2 ? 1700 : 1050, 0.15);
+    x += gap; gap = Math.max(0.15, gap * 0.9);
+  }
+  return WHISTLE_LEN;
 }
 
 /* ---------- nota çizimi ---------- */
@@ -454,7 +494,7 @@ function placeTrain(animate){
   const el = $('#trainX'); trainX = 88 + (270 - 88) * Math.min(S.leg, goal()) / goal();
   if (!animate) { el.classList.add('notrans'); el.style.transform = `translateX(${trainX}px)`; el.getBoundingClientRect(); el.classList.remove('notrans'); return; }
   el.style.transform = `translateX(${trainX}px)`;
-  const tr = $('#train'); tr.classList.add('moving'); chug();
+  const tr = $('#train'); tr.classList.add('moving'); trainSound();
   clearTimeout(placeTrain.t); placeTrain.t = setTimeout(() => tr.classList.remove('moving'), 1150);
   for (let i = 0; i < 3; i++) setTimeout(smoke, i * 280);
 }
@@ -614,9 +654,12 @@ function onAnswer(picked, ui){
     if (fixed) { keys.push('fixed'); text = 'Düzelttin, aferin!'; }
     else if (first && streak >= 5 && streak % 5 === 0) { keys.push('streak'); text = `${streak} doğru üst üste! 🔥`; }
     else if (Math.random() < 0.35) keys.push('ok' + (1 + PRAISE.indexOf(text)));
-    const d = say(keys); pitch(Q.note.midi, Math.min(d, 0.75));
+    // önce düdük, sonra nota adı, sonra notanın sesi
+    if (keys.length > 1) keys.splice(1, 0, 0.9);   // notanın sesi çalarken kısa ara, sonra övgü
+    const w = S.sound ? WHISTLE_LEN : 0, d = say(keys, w);
+    const pd = w + (BUF[keys[0]] ? BUF[keys[0]].duration + 0.05 : 0.75); pitch(Q.note.midi, pd);
     msg(`🎉 ${text} Bu <b style="color:${COLORS[Q.note.name]}">${Q.note.name}</b> &nbsp;+${pts}`);
-    setTimeout(() => S.leg >= goal() ? arrive() : next(), Math.max(d + 0.6, 1.8) * 1000);
+    setTimeout(() => S.leg >= goal() ? arrive() : next(), Math.max(d + 0.6, pd + 1.1, 1.8) * 1000);
     return;
   }
   // yanlış
